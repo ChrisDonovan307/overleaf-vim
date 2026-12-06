@@ -12,6 +12,7 @@ test('keyName builds Ctrl+Alt names from code', () => {
 
 test('keyName handles Ctrl only, no modifiers and Meta', () => {
   assert.equal(keyName({ ctrlKey: true, key: 'd', code: 'KeyD' }), 'C-d')
+  assert.equal(keyName({ ctrlKey: true, key: '1', code: 'Digit1' }), 'C-1')
   for (const key of ['j', 'G', 'Enter', 'Escape']) assert.equal(keyName({ key }), key)
   assert.equal(keyName({ metaKey: true, key: 'j' }), null)
   assert.equal(keyName({ metaKey: true, ctrlKey: true, altKey: true, code: 'KeyH' }), null)
@@ -27,6 +28,7 @@ const EXPECTED = {
     'C-A-w': 'palette.closeTab',
     'C-A-o': 'palette.closeOtherTabs',
     'C-A-v': 'palette.pdfTab',
+    'C-1': 'editor.focus',
   },
   normal: {
     gt: 'tab.nextWrap', gT: 'tab.prevWrap',
@@ -44,7 +46,7 @@ const EXPECTED = {
     j: 'tree.down', k: 'tree.up', gg: 'tree.top', G: 'tree.bottom',
     'C-d': 'tree.halfPageDown', 'C-u': 'tree.halfPageUp',
     l: 'tree.right', h: 'tree.left', Enter: 'tree.activate',
-    Escape: 'tree.exit', 'C-A-e': 'tree.exit',
+    Escape: 'tree.exit', 'C-A-e': 'tree.exit', 'C-1': 'tree.exit',
   },
 }
 

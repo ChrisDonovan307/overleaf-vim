@@ -9,6 +9,7 @@ The steps are:
 | 02 | `02-tabs.md`: Open-file tab commands | 01 |
 | 03 | `03-tree-mode.md`: Tree mode | 01 |
 | 04 | `04-palette-commands.md`: Palette commands | 01 |
+| 05 | `05-fixes.md`: fixes from first live use | 01–04 |
 
 Steps 02–04 are independent features, but they all edit `underleaf.user.js`. Run them one after another (in any order), not in parallel.
 
@@ -22,7 +23,7 @@ Overleaf with vim keybindings has no keyboard way to switch files, move through 
 - It applies to `https://www.overleaf.com/project/*`.
 - Every action is a named **Command** in `COMMANDS`, and keys bind to it only through `KEYMAP`.
 - **TDD.** Logic lives in pure functions over plain data, tested with `node --test` (Node 24). DOM glue stays thin and is checked by hand against the manual checklist in each step.
-- Keys apply only while focus is in the Editor, except Tree-mode keys, which apply while Tree mode is active.
+- `editor`-scope keys apply anywhere except text fields and dialogs, so they also work on image and other non-text tabs (changed in step 05; originally "only while focus is in the Editor"). Tree-mode keys apply while Tree mode is active.
 - `Ctrl+Alt+…` keys work in Normal **and** Insert mode. `gt`/`gT` and Leader sequences work in **Normal mode only**.
 - Nothing wraps, **except `gt`/`gT`**, which wrap like vim.
 - No which-key popup. No custom file picker (Overleaf's Palette on `Ctrl+Alt+P` does that job).
@@ -31,7 +32,7 @@ Overleaf with vim keybindings has no keyboard way to switch files, move through 
 
 ## The Keymap (source of truth; README mirrors it)
 
-`editor` scope: Editor focused, any vim mode.
+`editor` scope: anywhere except dialogs and text fields (`C-1` works in text fields too), any vim mode.
 
 | Key | Command |
 |---|---|
@@ -42,6 +43,7 @@ Overleaf with vim keybindings has no keyboard way to switch files, move through 
 | `C-A-w` | `palette.closeTab` |
 | `C-A-o` | `palette.closeOtherTabs` |
 | `C-A-v` | `palette.pdfTab` |
+| `C-1` | `editor.focus`: put focus back in the Editor |
 
 `normal` scope: Editor focused, vim Normal mode. Vim key notation.
 
@@ -85,7 +87,7 @@ Labels used only by `editor` keys: `palette.closeTab` → `Close tab`, `palette.
 | `l` | `tree.right`: expand a collapsed folder, else move to the first child of an expanded folder, else nothing |
 | `h` | `tree.left`: collapse an expanded folder, else move to the parent folder |
 | `Enter` | `tree.activate`: on a file, open it and return to the Editor; on a folder, toggle it |
-| `Escape`, `C-A-e` | `tree.exit`: back to the Editor, open nothing |
+| `Escape`, `C-A-e`, `C-1` | `tree.exit`: back to the Editor, open nothing |
 
 Clicking outside the File tree also exits Tree mode.
 
@@ -117,7 +119,7 @@ window.dispatchEvent(new CustomEvent('UNSTABLE_editor:extensions', {
 **File tree** (`file-tree/components/`):
 - Root: `div.file-tree[data-testid=file-tree]` > … > `ul[role=tree][data-testid=file-tree-list-root]`.
 - File: `li[role=treeitem][aria-label=<name>][tabindex=0]` > `div.entity[data-file-id][data-file-type=doc|file]`.
-- Folder: `li[role=treeitem][aria-expanded][aria-label]`. Its children render in a nested `ul[role=tree]` **only while expanded**. Clicking `button.file-tree-entity-button` inside the folder toggles it.
+- Folder: `li[role=treeitem][aria-expanded][aria-label]`, with **no tabindex**, so it can't take focus until one is added. Its children render in a `ul[role=tree]` that is the folder `li`'s next **sibling**, not inside it, and **only while expanded**. Depth is the number of `ul[role=tree]` ancestors below the root list. Clicking `button.file-tree-entity-button` inside the folder toggles it. (Corrected in step 05 from `file-tree-folder.tsx`.)
 - A click on a file's `li` opens it. Ctrl/Shift-click multi-selects, so never send modifiers.
 - The `li` already opens on Enter or Space through `onKeyPress`.
 - The open file's `li` has `.selected` and `aria-selected="true"`.

@@ -19,7 +19,7 @@ Vim-style keyboard navigation for [Overleaf](https://www.overleaf.com): switch b
 
 ## Keys
 
-Keys only work while the editor has focus, except tree-mode keys, which work while tree mode is active.
+`C-A-…` keys work anywhere except text fields and dialogs, so they also work on image and other non-text tabs. `C-1` works in text fields too. Tree-mode keys work while tree mode is active. `gt`/`gT` and `<Space>` keys need the editor.
 `C-A-x` means `Ctrl+Alt+x`. `<Space>` keys work in vim Normal mode only.
 
 ### Tabs
@@ -32,6 +32,7 @@ Keys only work while the editor has focus, except tree-mode keys, which work whi
 | `gt` / `gT` | Next / previous tab (wraps around). Normal mode. |
 | `C-A-w` | Close tab |
 | `C-A-o` | Close other tabs |
+| `C-1` | Put focus back in the editor, from the file tree or anywhere else |
 
 Each tab number has its own key: `C-A-1`, `C-A-2`, `C-A-3`, `C-A-4`, `C-A-5`, `C-A-6`, `C-A-7`, `C-A-8`.
 
@@ -46,7 +47,7 @@ Each tab number has its own key: `C-A-1`, `C-A-2`, `C-A-3`, `C-A-4`, `C-A-5`, `C
 | `l` | Expand a folder, or move into an expanded one |
 | `h` | Collapse a folder, or move to the parent folder |
 | `Enter` | Open the file and return to the editor, or toggle a folder |
-| `Escape` | Leave tree mode without opening anything |
+| `Escape`, `C-1` | Leave tree mode without opening anything |
 
 Clicking outside the file tree also leaves tree mode.
 

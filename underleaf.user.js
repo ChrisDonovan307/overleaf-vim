@@ -30,6 +30,7 @@ const KEYMAP = {
     'C-A-w': 'palette.closeTab',
     'C-A-o': 'palette.closeOtherTabs',
     'C-A-v': 'palette.pdfTab',
+    'C-1': 'editor.focus',
   },
   normal: {
     gt: 'tab.nextWrap', gT: 'tab.prevWrap',
@@ -47,7 +48,7 @@ const KEYMAP = {
     j: 'tree.down', k: 'tree.up', gg: 'tree.top', G: 'tree.bottom',
     'C-d': 'tree.halfPageDown', 'C-u': 'tree.halfPageUp',
     l: 'tree.right', h: 'tree.left', Enter: 'tree.activate',
-    Escape: 'tree.exit', 'C-A-e': 'tree.exit',
+    Escape: 'tree.exit', 'C-A-e': 'tree.exit', 'C-1': 'tree.exit',
   },
 }
 
@@ -150,6 +151,22 @@ if (typeof window !== 'undefined') {
 
   const COMMANDS = {}
 
+  const MODAL = '.modal, [aria-modal=true], .command-palette'
+  const editorContent = () => [...document.querySelectorAll('.cm-editor .cm-content')].find(c => c.checkVisibility({ visibilityProperty: true }))
+  const focusLost = () => !document.activeElement || document.activeElement === document.body
+  const modalOpen = () => [...document.querySelectorAll(MODAL)].some(m => m.checkVisibility())
+  let holdUntil = 0
+  // The Editor stays hidden until the doc loads, so keep picking up focus that fell to the page for a while.
+  const holdEditorFocus = () => {
+    holdUntil = Date.now() + 3000
+    const tick = () => {
+      if (Date.now() > holdUntil) return
+      if (focusLost() && !modalOpen()) editorContent()?.focus()
+      setTimeout(tick, 100)
+    }
+    requestAnimationFrame(tick)
+  }
+
   let warnedNoTabs = false
   const switchTab = action => {
     const tabs = [...document.querySelectorAll('.editor-tabs-row [role=tab]')]
@@ -161,9 +178,7 @@ if (typeof window !== 'undefined') {
     const target = tabTarget(tabs.length, tabs.findIndex(t => t.getAttribute('aria-selected') === 'true'), action)
     if (target === null) return
     tabs[target].click()
-    requestAnimationFrame(() => {
-      if (!document.activeElement?.closest('.cm-editor')) document.querySelector('.cm-content')?.focus()
-    })
+    holdEditorFocus()
   }
   Object.assign(COMMANDS, {
     'tab.prev': () => switchTab({ step: -1 }),
@@ -179,7 +194,12 @@ if (typeof window !== 'undefined') {
 
   const TREE = '[data-testid=file-tree]'
   const rowEls = () => [...document.querySelectorAll('[data-testid=file-tree-list-root] li[role=treeitem]')]
-  const depthOf = el => { let d = 0; while ((el = el.parentElement?.closest('li[role=treeitem]'))) d++; return d }
+  // A folder's children render in a ul next to its li, not inside it, so count the nested lists.
+  const depthOf = el => {
+    let d = 0
+    while ((el = el.parentElement?.closest('ul[role=tree]')) && el.dataset.testid !== 'file-tree-list-root') d++
+    return d
+  }
   const rowOf = el => ({
     depth: depthOf(el),
     folder: el.hasAttribute('aria-expanded'),
@@ -191,6 +211,9 @@ if (typeof window !== 'undefined') {
   }
   const focusRow = el => {
     if (!el) return
+    holdUntil = 0
+    // Overleaf gives folder rows no tabindex, so they can't take focus otherwise.
+    if (!el.hasAttribute('tabindex')) el.tabIndex = -1
     el.focus({ preventScroll: true })
     if (document.activeElement !== el) return
     mode = 'tree'
@@ -199,7 +222,7 @@ if (typeof window !== 'undefined') {
   const toEditor = () => {
     mode = 'editor'
     pending = ''
-    document.querySelector('.cm-content')?.focus()
+    editorContent()?.focus()
   }
   const pageSize = els => {
     const r = document.querySelector(TREE)?.getBoundingClientRect()
@@ -221,8 +244,9 @@ if (typeof window !== 'undefined') {
     if ('move' in a) focusRow(els[a.move])
     else if ('open' in a) {
       els[a.open].click()
-      mode = 'editor'
-      requestAnimationFrame(toEditor)
+      els[a.open].blur()
+      toEditor()
+      holdEditorFocus()
     } else toggle(els[a.expand ?? a.collapse ?? a.toggle])
   }
   const withCursor = fn => () => {
@@ -236,6 +260,7 @@ if (typeof window !== 'undefined') {
       focusRow(els.find(el => el.classList.contains('selected')) || els[0])
     },
     'tree.exit': toEditor,
+    'editor.focus': toEditor,
     'tree.down': move('down'), 'tree.up': move('up'),
     'tree.top': move('top'), 'tree.bottom': move('bottom'),
     'tree.halfPageDown': move('halfDown'), 'tree.halfPageUp': move('halfUp'),
@@ -254,6 +279,17 @@ if (typeof window !== 'undefined') {
       if (performance.now() >= end) return null
       await new Promise(requestAnimationFrame)
     }
+  }
+  // Overleaf drops focus to the page when the Palette, or the dialog its command opened, closes.
+  const refocusAfterPalette = () => {
+    let quietSince = 0
+    const tick = () => {
+      if (modalOpen()) quietSince = 0
+      else if (!quietSince) quietSince = Date.now()
+      else if (Date.now() - quietSince >= 300) return focusLost() && editorContent()?.focus()
+      setTimeout(tick, 100)
+    }
+    tick()
   }
   let paletteBusy = false
   const runPalette = async label => {
@@ -277,6 +313,7 @@ if (typeof window !== 'undefined') {
       console.warn('underleaf: palette command not available:', label)
     } finally {
       paletteBusy = false
+      refocusAfterPalette()
     }
   }
   for (const name of Object.keys(PALETTE)) COMMANDS[name] = () => runPalette(PALETTE[name])
@@ -307,8 +344,12 @@ if (typeof window !== 'undefined') {
       if (!r.name && !pending) return
       name = r.name
     } else {
-      if (!document.activeElement?.closest('.cm-editor')) return
-      name = dispatch('editor', keyName(e))
+      // Editor keys also work where no Editor has focus (non-text tabs, the page itself), except in dialogs, and in text fields unless it's C-1.
+      const a = document.activeElement
+      const key = keyName(e)
+      if (a && !a.closest('.cm-editor') && (a.closest(MODAL) ||
+        (key !== 'C-1' && (a.isContentEditable || a.closest('input, textarea, select'))))) return
+      name = dispatch('editor', key)
       if (!name) return
     }
     e.preventDefault()
