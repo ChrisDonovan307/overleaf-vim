@@ -41,4 +41,16 @@ Write these tests first:
 
 ## Outcome
 
-_(filled in by the implementing agent)_
+**Nothing was checked on live Overleaf.** The agent had no browser and could not reach overleaf.com. `tabTarget` is covered by `test/tabs.test.js`; the browser glue (`switchTab` in `underleaf.user.js`) has never run in a browser.
+
+Glue as specified: tabs from `.editor-tabs-row [role=tab]`, active is `aria-selected="true"`, `.click()` the target, then on the next animation frame focus `.cm-content` if focus isn't inside `.cm-editor`. A missing tab row logs one `console.warn('underleaf: tab row not found')` and does nothing.
+
+**Deviations:**
+- `tabTarget` with `current` −1 and `step` −1 returns the last tab (the plan only specified step +1). It does this with or without `wrap`.
+
+**Unchecked (all manual checklist items):**
+- [ ] `Ctrl+Alt+l` / `Ctrl+Alt+h` in Normal and Insert mode, stopping at the ends.
+- [ ] `gt` / `gT` wrap, Normal mode only.
+- [ ] `Ctrl+Alt+2`, `Ctrl+Alt+9`, and `Ctrl+Alt+8` with 3 tabs doing nothing.
+- [ ] Cursor is in the Editor after every switch and typing works at once.
+- [ ] Image tabs: preview shows; whether focus can get stuck there is unknown.

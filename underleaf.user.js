@@ -87,6 +87,19 @@ function dispatch(scope, key) {
   return keys && Object.hasOwn(keys, key) ? keys[key] : undefined
 }
 
+function tabTarget(count, current, action) {
+  if (count < 1) return null
+  let t
+  if (action.last) t = count - 1
+  else if (action.nth) t = action.nth - 1
+  else if (current < 0) t = action.step > 0 ? 0 : count - 1
+  else {
+    t = current + action.step
+    if (action.wrap) t = (t + count) % count
+  }
+  return t >= 0 && t < count && t !== current ? t : null
+}
+
 if (typeof window !== 'undefined') {
   // Content mode (CSP fallback of @inject-into auto) sees page objects through Xrays.
   const pageWindow = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window
@@ -94,6 +107,30 @@ if (typeof window !== 'undefined') {
   const toPageObject = obj => typeof cloneInto === 'function' ? cloneInto(obj, pageWindow) : obj
 
   const COMMANDS = Object.fromEntries(COMMAND_NAMES.map(name => [name, () => console.debug('underleaf', name)]))
+
+  let warnedNoTabs = false
+  const switchTab = action => {
+    const tabs = [...document.querySelectorAll('.editor-tabs-row [role=tab]')]
+    if (!tabs.length) {
+      if (!warnedNoTabs) console.warn('underleaf: tab row not found')
+      warnedNoTabs = true
+      return
+    }
+    const target = tabTarget(tabs.length, tabs.findIndex(t => t.getAttribute('aria-selected') === 'true'), action)
+    if (target === null) return
+    tabs[target].click()
+    requestAnimationFrame(() => {
+      if (!document.activeElement?.closest('.cm-editor')) document.querySelector('.cm-content')?.focus()
+    })
+  }
+  Object.assign(COMMANDS, {
+    'tab.prev': () => switchTab({ step: -1 }),
+    'tab.next': () => switchTab({ step: 1 }),
+    'tab.prevWrap': () => switchTab({ step: -1, wrap: true }),
+    'tab.nextWrap': () => switchTab({ step: 1, wrap: true }),
+    'tab.last': () => switchTab({ last: true }),
+  })
+  for (let n = 1; n <= 8; n++) COMMANDS['tab.' + n] = () => switchTab({ nth: n })
 
   let mode = 'editor'
 
@@ -122,4 +159,4 @@ if (typeof window !== 'undefined') {
   console.log('underleaf loaded')
 }
 
-if (typeof module === 'object') module.exports = { keyName, KEYMAP, PALETTE, COMMAND_NAMES, dispatch }
+if (typeof module === 'object') module.exports = { keyName, KEYMAP, PALETTE, COMMAND_NAMES, dispatch, tabTarget }
