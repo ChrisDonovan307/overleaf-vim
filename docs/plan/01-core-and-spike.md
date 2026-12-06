@@ -96,6 +96,7 @@ Write the results in an `## Outcome` section at the bottom of this file. Then bu
 
 **Deviations from the plan:**
 - Added `cloneInto` for the `mapCommand` argument objects. The orchestrator's shim covered only functions, but in content mode a page function can't read the properties of a content-script object without cloning it.
+- `Vim.unmap('<Space>')` and `Vim.map('<Space>', 'l', 'visual')` run before the mappings: codemirror-vim's default `<Space>` → `l` is a full match and would beat our `<Space>…` sequences. Normal-mode Space alone no longer moves right (Visual mode keeps it). Overleaf pins a fork of codemirror-vim, so verify live.
 - `keyName` returns `A-<key>` for Alt without Ctrl. The plan doesn't cover this case. Without it, Alt+j would read as `j` in Tree mode.
 
 **You must check these by hand on live Overleaf** (spike questions):

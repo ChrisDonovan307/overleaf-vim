@@ -60,3 +60,12 @@ test('treeKey buffers g for gg', () => {
   assert.deepEqual(treeKey('g', 'x'), { pending: '' })
   assert.deepEqual(treeKey('', 'x'), { pending: '' })
 })
+
+test('treeKey only buffers lowercase sequences', () => {
+  assert.deepEqual(treeKey('', 'E'), { pending: '' })
+  assert.deepEqual(treeKey('', 'C'), { pending: '' })
+})
+
+test('treeActivate without a row', () => {
+  assert.equal(treeActivate(ROWS, -1), null)
+})

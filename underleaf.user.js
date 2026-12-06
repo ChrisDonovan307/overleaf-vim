@@ -123,13 +123,14 @@ function treeLeft(rows, cursor) {
 }
 
 function treeActivate(rows, cursor) {
+  if (!rows[cursor]) return null
   return rows[cursor].folder ? { toggle: cursor } : { open: cursor }
 }
 
 function treeKey(pending, key) {
   const seq = pending + key
   if (Object.hasOwn(KEYMAP.tree, seq)) return { name: KEYMAP.tree[seq], pending: '' }
-  if (Object.keys(KEYMAP.tree).some(k => k.length > seq.length && k.startsWith(seq))) return { pending: seq }
+  if (Object.keys(KEYMAP.tree).some(k => k.length > seq.length && /^[a-z]+$/.test(k) && k.startsWith(seq))) return { pending: seq }
   return pending ? treeKey('', key) : { pending: '' }
 }
 
@@ -147,7 +148,7 @@ if (typeof window !== 'undefined') {
   const toPage = fn => typeof exportFunction === 'function' ? exportFunction(fn, pageWindow) : fn
   const toPageObject = obj => typeof cloneInto === 'function' ? cloneInto(obj, pageWindow) : obj
 
-  const COMMANDS = Object.fromEntries(COMMAND_NAMES.map(name => [name, () => console.debug('underleaf', name)]))
+  const COMMANDS = {}
 
   let warnedNoTabs = false
   const switchTab = action => {
@@ -174,6 +175,7 @@ if (typeof window !== 'undefined') {
   for (let n = 1; n <= 8; n++) COMMANDS['tab.' + n] = () => switchTab({ nth: n })
 
   let mode = 'editor'
+  let pending = '', pendingTimer
 
   const TREE = '[data-testid=file-tree]'
   const rowEls = () => [...document.querySelectorAll('[data-testid=file-tree-list-root] li[role=treeitem]')]
@@ -189,12 +191,14 @@ if (typeof window !== 'undefined') {
   }
   const focusRow = el => {
     if (!el) return
+    el.focus({ preventScroll: true })
+    if (document.activeElement !== el) return
     mode = 'tree'
-    el.focus()
-    el.scrollIntoView({ block: 'nearest' })
+    ;(el.firstElementChild ?? el).scrollIntoView({ block: 'nearest' })
   }
   const toEditor = () => {
     mode = 'editor'
+    pending = ''
     document.querySelector('.cm-content')?.focus()
   }
   const pageSize = els => {
@@ -208,8 +212,9 @@ if (typeof window !== 'undefined') {
     focusRow(els[treeMove(rows, cursor, cmd, pageSize(els))])
   }
   const toggle = el => {
+    const i = rowEls().indexOf(el)
     el.querySelector('button.file-tree-entity-button')?.click()
-    requestAnimationFrame(() => focusRow(el.isConnected ? el : null))
+    requestAnimationFrame(() => focusRow(el.isConnected ? el : rowEls()[i]))
   }
   const act = (els, a) => {
     if (!a) return
@@ -281,14 +286,17 @@ if (typeof window !== 'undefined') {
   document.documentElement.append(STYLE)
 
   document.addEventListener('focusout', e => {
-    if (mode === 'tree' && e.target.closest?.(TREE) && !e.relatedTarget?.closest?.(TREE)) mode = 'editor'
+    if (!e.relatedTarget && !document.hasFocus()) return
+    if (mode === 'tree' && e.target.closest?.(TREE) && !e.relatedTarget?.closest?.(TREE)) {
+      mode = 'editor'
+      pending = ''
+    }
   }, true)
 
-  let pending = '', pendingTimer
   // One listener for both scopes, so the C-A-e that enters Tree mode can't also exit it.
   window.addEventListener('keydown', e => {
     let name
-    if (mode === 'tree' && document.activeElement?.closest(TREE)) {
+    if (mode === 'tree' && document.activeElement?.closest(TREE + ' li[role=treeitem]')) {
       if (e.target.closest?.('input, textarea')) return
       const key = keyName(e)
       if (key === null) return
@@ -314,8 +322,11 @@ if (typeof window !== 'undefined') {
     const Vim = (e.wrappedJSObject || e).detail?.CodeMirrorVim?.Vim
     if (!Vim) return console.warn('underleaf: vim API not found')
     vimMapped = true
+    // The default <Space> -> l mapping would win over our <Space>… sequences.
+    Vim.unmap('<Space>')
+    Vim.map('<Space>', 'l', 'visual')
     for (const [keys, name] of Object.entries(KEYMAP.normal)) {
-      Vim.defineAction(name, toPage(() => COMMANDS[name]()))
+      Vim.defineAction(name, toPage(() => { COMMANDS[name]() }))
       Vim.mapCommand(keys, 'action', name, toPageObject({}), toPageObject({ context: 'normal' }))
     }
   })

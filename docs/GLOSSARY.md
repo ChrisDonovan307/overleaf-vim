@@ -29,7 +29,7 @@ _Avoid_: action, menu item
 ### underleaf concepts
 
 **Tree mode**:
-The state in which the File tree has keyboard focus and vim-style keys drive it; it ends with an open, Esc, toggle, or click outside.
+The state in which the File tree has keyboard focus and vim-style keys drive it; it ends with an open, Esc, or click outside.
 _Avoid_: sidebar mode, explorer focus
 
 **Tree cursor**:
