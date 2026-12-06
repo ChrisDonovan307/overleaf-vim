@@ -133,6 +133,14 @@ function treeKey(pending, key) {
   return pending ? treeKey('', key) : { pending: '' }
 }
 
+function findExactRow(titles, label) {
+  return titles.findIndex(t => t.trim() === label.trim())
+}
+
+function paletteQuery(label) {
+  return '>' + label
+}
+
 if (typeof window !== 'undefined') {
   // Content mode (CSP fallback of @inject-into auto) sees page objects through Xrays.
   const pageWindow = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window
@@ -231,6 +239,43 @@ if (typeof window !== 'undefined') {
     'tree.activate': withCursor(treeActivate),
   })
 
+  const PALETTE_INPUT = '.command-palette-input input'
+  const togglePalette = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', ctrlKey: true, bubbles: true }))
+  const waitFor = async probe => {
+    const end = performance.now() + 1000
+    for (;;) {
+      const v = probe()
+      if (v) return v
+      if (performance.now() >= end) return null
+      await new Promise(requestAnimationFrame)
+    }
+  }
+  let paletteBusy = false
+  const runPalette = async label => {
+    if (paletteBusy) return
+    paletteBusy = true
+    try {
+      if (!document.querySelector('.command-palette')) togglePalette()
+      const input = await waitFor(() => document.querySelector(PALETTE_INPUT))
+      let button = null
+      if (input) {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, paletteQuery(label))
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+        button = await waitFor(() => {
+          const rows = [...document.querySelectorAll('li.command-palette-result')]
+          const i = findExactRow(rows.map(r => r.querySelector('.command-palette-result-title')?.textContent ?? ''), label)
+          return rows[i]?.querySelector('button[role=menuitem]')
+        })
+      }
+      if (button) return button.click()
+      if (document.querySelector('.command-palette')) togglePalette()
+      console.warn('underleaf: palette command not available:', label)
+    } finally {
+      paletteBusy = false
+    }
+  }
+  for (const name of Object.keys(PALETTE)) COMMANDS[name] = () => runPalette(PALETTE[name])
+
   const STYLE = document.createElement('style')
   STYLE.textContent = `${TREE} li[role=treeitem]:focus > .entity { outline: 2px solid; }`
   document.documentElement.append(STYLE)
@@ -279,4 +324,4 @@ if (typeof window !== 'undefined') {
   console.log('underleaf loaded')
 }
 
-if (typeof module === 'object') module.exports = { keyName, KEYMAP, PALETTE, COMMAND_NAMES, dispatch, tabTarget, treeMove, treeRight, treeLeft, treeActivate, treeKey }
+if (typeof module === 'object') module.exports = { keyName, KEYMAP, PALETTE, COMMAND_NAMES, dispatch, tabTarget, treeMove, treeRight, treeLeft, treeActivate, treeKey, findExactRow, paletteQuery }

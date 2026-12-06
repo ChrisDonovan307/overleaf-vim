@@ -50,4 +50,14 @@ Allow only one run at a time. Ignore a new palette Command while one is still ru
 
 ## Outcome
 
-_(filled in by the implementing agent)_
+**Nothing was checked on live Overleaf** (no browser available). Only the pure functions are tested (`test/palette.test.js`); `runPalette` is unexercised. Every manual checklist item above is unchecked, as is spike question 4 (does a synthetic `Ctrl+P` keydown on `window` open the Palette from a focused vim Editor?).
+
+Implemented as specced: `findExactRow`, `paletteQuery`, async `runPalette(label)`, and every `palette.*` Command is now `() => runPalette(PALETTE[name])`.
+
+Deviations / decisions:
+- Both waits (input, then exact row) share one helper polling per animation frame against a 1000 ms `performance.now()` deadline; the row wait gets its own fresh 1000 ms.
+- On timeout the Palette is closed with the `Ctrl+P` toggle, only if `.command-palette` is still in the DOM. `Escape` was not used.
+- A busy flag (cleared in `finally`) drops palette Commands pressed during a run.
+- Events are created and dispatched from the content-script `window`, not `pageWindow`. This should reach page listeners in content mode, and the prototype value setter is called on the native input so React's value tracker is bypassed as intended. If live testing shows the keydown or input event is ignored in content mode, try `new pageWindow.KeyboardEvent` / `pageWindow.HTMLInputElement.prototype`.
+
+Risks: `requestAnimationFrame` is paused in background tabs, so a run started then would stall until the tab is visible (the deadline then expires). The Palette's 25 ms query debounce could briefly show stale rows from a previous query; an exact label match on them would still be the right command.
