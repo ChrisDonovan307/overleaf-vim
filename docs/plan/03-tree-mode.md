@@ -95,4 +95,31 @@ Use one fixture tree for all tests:
 
 ## Outcome
 
-_(filled in by the implementing agent)_
+**Nothing was checked on live Overleaf.** The agent had no browser. The pure functions are tested; the browser glue was only syntax-checked (`node -e "require('./underleaf.user.js')"`, which skips the browser section).
+
+**Done as planned:** `treeMove`, `treeRight`, `treeLeft` and `treeActivate` with every case from section 2, in `test/tree.test.js`.
+
+**Deviations from the plan:**
+- Added a pure `treeKey(pending, key)` → `{ name?, pending }` for the `gg` buffer, matched against `KEYMAP.tree`. A pending `g` followed by an unbound key drops the `g` and tries the key alone (`gj` runs `tree.down`). The glue clears `pending` after 1000 ms. A lone `g` is swallowed (`preventDefault`).
+- The editor-scope and tree-scope handlers are **one** capturing `keydown` listener that branches on `mode`. So the `C-A-e` that runs `tree.enter` can't also run `tree.exit` on the same keypress. The tree branch runs only when `mode === 'tree'` and focus is inside `[data-testid=file-tree]`. Otherwise the editor branch runs, so a missed `focusout` can't leave the Editor keys dead.
+- The Tree cursor is not stored. Each key reads the rows again and takes the cursor from `document.activeElement`, which covers "re-read the rows after every action". After an expand, collapse or toggle, the folder's `li` is focused again on the next animation frame, if it is still connected.
+- `focusRow` also sets `mode = 'tree'`. If React re-mounts the focused `li` during a toggle and `focusout` exits Tree mode, the refocus turns it back on.
+- **`tree.enter` when the open file's row isn't rendered:** it focuses row 0. Ancestors are not expanded, because a collapsed folder's children aren't in the DOM and the tree has no path to the open file. Expanding every folder would destroy the user's layout. This is marked `shortcut:` in the code.
+- The focus-ring CSS rule was added without checking whether the browser's own ring is visible. It is a `<style>` element appended to `document.documentElement`.
+
+**Open risks to check by hand:**
+- **Enter double-open:** our capturing `keydown` calls `preventDefault()` on Enter. A cancelled `keydown` suppresses `keypress`, so Overleaf's `onKeyPress` on the `li` should not fire, and the file opens only once, through our `.click()`. Verify on live Overleaf (watch for two opens or a flicker). Space is unbound, so it still opens files through Overleaf's handler.
+- **`Ctrl+D` / `Ctrl+U`:** Firefox normally lets a page cancel these from `keydown`. Not verified. Record here if the bookmark dialog or view-source still appears.
+- **CSP `style-src`:** if Overleaf's CSP limits `style-src` to a nonce, the injected `<style>` is blocked silently. The only effect is a fainter focus ring. Overleaf's CSP was only seen for `script-src`.
+- **Selectors:** the following come from the source, not the live site. `li.selected` (open file), `button.file-tree-entity-button` (folder toggle), `li > .entity` (row height for `pageSize` and the focus ring), and a plain `li.click()` opening a file.
+- **Image/PDF open:** the code focuses `.cm-content` if it exists. With no Editor, focus stays where it is and `mode` is `editor`.
+- `keyName` gives `C-D` for `Ctrl+Shift+d` or with Caps Lock on, so those don't match `C-d`. This is unchanged from step 01.
+
+**Unchecked (every manual checklist item):**
+- [ ] `Ctrl+Alt+e` from Insert mode, then from Normal mode: the Tree cursor lands on the open file.
+- [ ] `j`/`k` move and stop at the ends, `gg`/`G` jump, and `Ctrl+d`/`Ctrl+u` move half a page without a bookmark dialog or view-source.
+- [ ] `l` expands a collapsed folder, then moves into it. `h` moves to the parent, then collapses it.
+- [ ] Enter on a `.tex` file opens it, and you can type in the Editor right away. Enter on a folder toggles it.
+- [ ] `Esc` and `Ctrl+Alt+e` return to the Editor with the same file and cursor.
+- [ ] Clicking the PDF while in Tree mode ends Tree mode; `j` no longer moves the Tree cursor.
+- [ ] Renaming a file (double-click a name) lets you type `j`/`k`/`h`/`l` normally.

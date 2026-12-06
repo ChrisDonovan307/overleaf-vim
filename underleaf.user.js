@@ -100,6 +100,39 @@ function tabTarget(count, current, action) {
   return t >= 0 && t < count && t !== current ? t : null
 }
 
+function treeMove(rows, cursor, cmd, pageSize) {
+  if (!rows.length) return -1
+  const t = { down: cursor + 1, up: cursor - 1, top: 0, bottom: rows.length - 1,
+    halfDown: cursor + pageSize, halfUp: cursor - pageSize }[cmd]
+  return Math.max(0, Math.min(rows.length - 1, t))
+}
+
+function treeRight(rows, cursor) {
+  const r = rows[cursor]
+  if (!r?.folder) return null
+  if (!r.expanded) return { expand: cursor }
+  return rows[cursor + 1]?.depth > r.depth ? { move: cursor + 1 } : null
+}
+
+function treeLeft(rows, cursor) {
+  const r = rows[cursor]
+  if (!r) return null
+  if (r.folder && r.expanded) return { collapse: cursor }
+  for (let i = cursor - 1; i >= 0; i--) if (rows[i].depth < r.depth) return { move: i }
+  return null
+}
+
+function treeActivate(rows, cursor) {
+  return rows[cursor].folder ? { toggle: cursor } : { open: cursor }
+}
+
+function treeKey(pending, key) {
+  const seq = pending + key
+  if (Object.hasOwn(KEYMAP.tree, seq)) return { name: KEYMAP.tree[seq], pending: '' }
+  if (Object.keys(KEYMAP.tree).some(k => k.length > seq.length && k.startsWith(seq))) return { pending: seq }
+  return pending ? treeKey('', key) : { pending: '' }
+}
+
 if (typeof window !== 'undefined') {
   // Content mode (CSP fallback of @inject-into auto) sees page objects through Xrays.
   const pageWindow = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window
@@ -134,13 +167,100 @@ if (typeof window !== 'undefined') {
 
   let mode = 'editor'
 
+  const TREE = '[data-testid=file-tree]'
+  const rowEls = () => [...document.querySelectorAll('[data-testid=file-tree-list-root] li[role=treeitem]')]
+  const depthOf = el => { let d = 0; while ((el = el.parentElement?.closest('li[role=treeitem]'))) d++; return d }
+  const rowOf = el => ({
+    depth: depthOf(el),
+    folder: el.hasAttribute('aria-expanded'),
+    expanded: el.getAttribute('aria-expanded') === 'true',
+  })
+  const treeState = () => {
+    const els = rowEls()
+    return { els, rows: els.map(rowOf), cursor: els.indexOf(document.activeElement?.closest('li[role=treeitem]')) }
+  }
+  const focusRow = el => {
+    if (!el) return
+    mode = 'tree'
+    el.focus()
+    el.scrollIntoView({ block: 'nearest' })
+  }
+  const toEditor = () => {
+    mode = 'editor'
+    document.querySelector('.cm-content')?.focus()
+  }
+  const pageSize = els => {
+    const r = document.querySelector(TREE)?.getBoundingClientRect()
+    const rowH = els[0]?.firstElementChild?.offsetHeight
+    if (!r || !rowH) return 1
+    return Math.max(1, Math.floor((Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / rowH / 2))
+  }
+  const move = cmd => () => {
+    const { els, rows, cursor } = treeState()
+    focusRow(els[treeMove(rows, cursor, cmd, pageSize(els))])
+  }
+  const toggle = el => {
+    el.querySelector('button.file-tree-entity-button')?.click()
+    requestAnimationFrame(() => focusRow(el.isConnected ? el : null))
+  }
+  const act = (els, a) => {
+    if (!a) return
+    if ('move' in a) focusRow(els[a.move])
+    else if ('open' in a) {
+      els[a.open].click()
+      mode = 'editor'
+      requestAnimationFrame(toEditor)
+    } else toggle(els[a.expand ?? a.collapse ?? a.toggle])
+  }
+  const withCursor = fn => () => {
+    const { els, rows, cursor } = treeState()
+    if (cursor >= 0) act(els, fn(rows, cursor))
+  }
+  Object.assign(COMMANDS, {
+    'tree.enter': () => {
+      // shortcut: a file inside a collapsed folder isn't in the DOM and the tree gives no path to it, so fall back to row 0.
+      const els = rowEls()
+      focusRow(els.find(el => el.classList.contains('selected')) || els[0])
+    },
+    'tree.exit': toEditor,
+    'tree.down': move('down'), 'tree.up': move('up'),
+    'tree.top': move('top'), 'tree.bottom': move('bottom'),
+    'tree.halfPageDown': move('halfDown'), 'tree.halfPageUp': move('halfUp'),
+    'tree.right': withCursor(treeRight),
+    'tree.left': withCursor(treeLeft),
+    'tree.activate': withCursor(treeActivate),
+  })
+
+  const STYLE = document.createElement('style')
+  STYLE.textContent = `${TREE} li[role=treeitem]:focus > .entity { outline: 2px solid; }`
+  document.documentElement.append(STYLE)
+
+  document.addEventListener('focusout', e => {
+    if (mode === 'tree' && e.target.closest?.(TREE) && !e.relatedTarget?.closest?.(TREE)) mode = 'editor'
+  }, true)
+
+  let pending = '', pendingTimer
+  // One listener for both scopes, so the C-A-e that enters Tree mode can't also exit it.
   window.addEventListener('keydown', e => {
-    if (mode !== 'editor' || !document.activeElement?.closest('.cm-editor')) return
-    const name = dispatch('editor', keyName(e))
-    if (!name) return
+    let name
+    if (mode === 'tree' && document.activeElement?.closest(TREE)) {
+      if (e.target.closest?.('input, textarea')) return
+      const key = keyName(e)
+      if (key === null) return
+      const r = treeKey(pending, key)
+      clearTimeout(pendingTimer)
+      pending = r.pending
+      if (pending) pendingTimer = setTimeout(() => { pending = '' }, 1000)
+      if (!r.name && !pending) return
+      name = r.name
+    } else {
+      if (!document.activeElement?.closest('.cm-editor')) return
+      name = dispatch('editor', keyName(e))
+      if (!name) return
+    }
     e.preventDefault()
     e.stopImmediatePropagation()
-    COMMANDS[name]()
+    if (name) COMMANDS[name]()
   }, true)
 
   let vimMapped = false
@@ -159,4 +279,4 @@ if (typeof window !== 'undefined') {
   console.log('underleaf loaded')
 }
 
-if (typeof module === 'object') module.exports = { keyName, KEYMAP, PALETTE, COMMAND_NAMES, dispatch, tabTarget }
+if (typeof module === 'object') module.exports = { keyName, KEYMAP, PALETTE, COMMAND_NAMES, dispatch, tabTarget, treeMove, treeRight, treeLeft, treeActivate, treeKey }
