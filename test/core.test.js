@@ -2,7 +2,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
-const { keyName, KEYMAP, PALETTE, COMMAND_NAMES, dispatch, offscreen } = require('../underleaf.user.js')
+const { keyName, KEYMAP, PALETTE, COMMAND_NAMES, dispatch, offscreen } = require('../overleaf-vim.user.js')
 
 test('offscreen is true only for rects fully outside the viewport', () => {
   const rect = (left, top, w = 100, h = 20) => ({ left, top, right: left + w, bottom: top + h })

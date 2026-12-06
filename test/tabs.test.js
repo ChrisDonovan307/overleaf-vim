@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { tabTarget } = require('../underleaf.user.js')
+const { tabTarget } = require('../overleaf-vim.user.js')
 
 test('step stops at the ends', () => {
   assert.equal(tabTarget(3, 2, { step: 1 }), null)

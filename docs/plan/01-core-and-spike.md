@@ -1,7 +1,7 @@
 # 01 — Script skeleton, key handling, Keymap, Vim access spike
 
 Read `00-context.md` first.
-Files: `underleaf.user.js`, `test/core.test.js`.
+Files: `overleaf-vim.user.js`, `test/core.test.js`.
 Commit when done (see `AGENTS.md` for the format).
 
 ## Goal
@@ -56,8 +56,8 @@ Write the results in an `## Outcome` section at the bottom of this file. Then bu
 - Header:
   ```
   // ==UserScript==
-  // @name        underleaf
-  // @namespace   underleaf
+  // @name        overleaf-vim
+  // @namespace   overleaf-vim
   // @version     0.1.0
   // @description Vim-style keyboard navigation for Overleaf
   // @match       https://www.overleaf.com/project/*
@@ -66,7 +66,7 @@ Write the results in an `## Outcome` section at the bottom of this file. Then bu
   // @grant       <none, or whatever the spike needs>
   // ==/UserScript==
   ```
-- `COMMANDS`: every Command name maps to a function. In this step, every stub except the palette ones does `console.debug('underleaf', name)`. Steps 02–04 replace the stubs.
+- `COMMANDS`: every Command name maps to a function. In this step, every stub except the palette ones does `console.debug('overleaf-vim', name)`. Steps 02–04 replace the stubs.
 - A capturing `keydown` listener on `window` for the `editor` scope:
   - Act only if the Editor has focus and `keyName(e)` is bound.
   - Then call `e.preventDefault()` and `e.stopImmediatePropagation()` and run the Command.
@@ -75,7 +75,7 @@ Write the results in an `## Outcome` section at the bottom of this file. Then bu
 - Leave a hook so step 03 can switch dispatch to the `tree` scope while Tree mode is active, for example a `mode` variable (`'editor' | 'tree'`).
 
 **Manual checklist:**
-- [ ] The script loads on a project page; check the console for `underleaf loaded`.
+- [ ] The script loads on a project page; check the console for `overleaf-vim loaded`.
 - [ ] In Insert mode, `Ctrl+Alt+h` logs `tab.prev` and inserts nothing.
 - [ ] In Normal mode, `gt` logs `tab.nextWrap`, and `<Space>fn` logs `palette.newFile`.
 - [ ] In Insert mode, `gt` types "gt", and `<Space>` types a space.
@@ -91,7 +91,7 @@ Write the results in an `## Outcome` section at the bottom of this file. Then bu
   - callbacks go through `exportFunction(fn, pageWindow)` when it exists
   - plain objects passed to `Vim.mapCommand` go through `cloneInto(obj, pageWindow)` when it exists
   - the event detail is read as `(e.wrappedJSObject || e).detail`
-- Maps are registered once, on the first `UNSTABLE_editor:extensions`, because Vim state is global. After the listener is added, the script dispatches `editor:extension-loaded` in case the editor already exists. If `detail.CodeMirrorVim.Vim` is missing, it logs `console.warn('underleaf: vim API not found')`.
+- Maps are registered once, on the first `UNSTABLE_editor:extensions`, because Vim state is global. After the listener is added, the script dispatches `editor:extension-loaded` in case the editor already exists. If `detail.CodeMirrorVim.Vim` is missing, it logs `console.warn('overleaf-vim: vim API not found')`.
 - `gt`, `gT` and every `<Space>…` key: `Vim.defineAction(name, …)` plus `Vim.mapCommand(keys, 'action', name, {}, { context: 'normal' })`.
 
 **Deviations from the plan:**
@@ -100,8 +100,8 @@ Write the results in an `## Outcome` section at the bottom of this file. Then bu
 - `keyName` returns `A-<key>` for Alt without Ctrl. The plan doesn't cover this case. Without it, Alt+j would read as `j` in Tree mode.
 
 **You must check these by hand on live Overleaf** (spike questions):
-1. Does the script load? Look for `underleaf loaded`. Check which mode Violentmonkey used (page or content fallback).
-2. Does `UNSTABLE_editor:extensions` reach the listener, and do `defineAction` + `mapCommand` mappings fire? If they don't, look for `underleaf: vim API not found`.
+1. Does the script load? Look for `overleaf-vim loaded`. Check which mode Violentmonkey used (page or content fallback).
+2. Does `UNSTABLE_editor:extensions` reach the listener, and do `defineAction` + `mapCommand` mappings fire? If they don't, look for `overleaf-vim: vim API not found`.
 3. In content mode: does `wrappedJSObject.detail` work? Are `exportFunction` and `cloneInto` enough, with no `Permission denied` errors?
 4. Does a synthetic `keydown` (`ctrlKey`, `key: 'p'`) dispatched on `window` open the Palette while the Editor has focus? Step 04 depends on this.
 5. Does the capturing `window` listener see and stop `Ctrl+Alt+h` before CodeMirror in Insert mode?

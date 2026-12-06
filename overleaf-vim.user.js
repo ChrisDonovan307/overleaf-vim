@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name        underleaf
-// @namespace   underleaf
-// @version     0.1.1
+// @name        overleaf-vim
+// @namespace   overleaf-vim
+// @version     0.2.0
 // @description Vim-style keyboard navigation for Overleaf
 // @match       https://www.overleaf.com/project/*
 // @run-at      document-start
@@ -179,7 +179,7 @@ if (typeof window !== 'undefined') {
   const switchTab = action => {
     const tabs = [...document.querySelectorAll('.editor-tabs-row [role=tab]')]
     if (!tabs.length) {
-      if (!warnedNoTabs) console.warn('underleaf: tab row not found')
+      if (!warnedNoTabs) console.warn('overleaf-vim: tab row not found')
       warnedNoTabs = true
       return
     }
@@ -318,7 +318,7 @@ if (typeof window !== 'undefined') {
       }
       if (button) return button.click()
       if (document.querySelector('.command-palette')) togglePalette()
-      console.warn('underleaf: palette command not available:', label)
+      console.warn('overleaf-vim: palette command not available:', label)
     } finally {
       paletteBusy = false
       refocusAfterPalette()
@@ -369,7 +369,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener('UNSTABLE_editor:extensions', e => {
     if (vimMapped) return
     const Vim = (e.wrappedJSObject || e).detail?.CodeMirrorVim?.Vim
-    if (!Vim) return console.warn('underleaf: vim API not found')
+    if (!Vim) return console.warn('overleaf-vim: vim API not found')
     vimMapped = true
     // The default <Space> -> l mapping would win over our <Space>… sequences.
     // unmap throws if the mapping is already gone (Overleaf pins a fork).
@@ -384,7 +384,7 @@ if (typeof window !== 'undefined') {
   })
   window.dispatchEvent(new Event('editor:extension-loaded'))
 
-  console.log('underleaf loaded')
+  console.log('overleaf-vim loaded')
 }
 
 if (typeof module === 'object') module.exports = { keyName, KEYMAP, PALETTE, COMMAND_NAMES, dispatch, tabTarget, treeMove, treeRight, treeLeft, treeActivate, treeKey, findExactRow, paletteQuery, offscreen }

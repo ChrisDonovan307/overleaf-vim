@@ -1,7 +1,7 @@
 # 02 — Open-file tab Commands
 
 Read `00-context.md` and the Outcome of `01-core-and-spike.md` first.
-Files: `underleaf.user.js`, `test/tabs.test.js`.
+Files: `overleaf-vim.user.js`, `test/tabs.test.js`.
 Commit when done.
 
 ## Goal
@@ -41,9 +41,9 @@ Write these tests first:
 
 ## Outcome
 
-**Nothing was checked on live Overleaf.** The agent had no browser and could not reach overleaf.com. `tabTarget` is covered by `test/tabs.test.js`; the browser glue (`switchTab` in `underleaf.user.js`) has never run in a browser.
+**Nothing was checked on live Overleaf.** The agent had no browser and could not reach overleaf.com. `tabTarget` is covered by `test/tabs.test.js`; the browser glue (`switchTab` in `overleaf-vim.user.js`) has never run in a browser.
 
-Glue as specified: tabs from `.editor-tabs-row [role=tab]`, active is `aria-selected="true"`, `.click()` the target, then on the next animation frame focus `.cm-content` if focus isn't inside `.cm-editor`. A missing tab row logs one `console.warn('underleaf: tab row not found')` and does nothing.
+Glue as specified: tabs from `.editor-tabs-row [role=tab]`, active is `aria-selected="true"`, `.click()` the target, then on the next animation frame focus `.cm-content` if focus isn't inside `.cm-editor`. A missing tab row logs one `console.warn('overleaf-vim: tab row not found')` and does nothing.
 
 **Deviations:**
 - `tabTarget` with `current` −1 and `step` −1 returns the last tab (the plan only specified step +1). It does this with or without `wrap`.

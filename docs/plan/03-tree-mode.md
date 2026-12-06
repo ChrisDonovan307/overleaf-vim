@@ -1,7 +1,7 @@
 # 03 — Tree mode
 
 Read `00-context.md` and the Outcome of `01-core-and-spike.md` first.
-Files: `underleaf.user.js`, `test/tree.test.js`.
+Files: `overleaf-vim.user.js`, `test/tree.test.js`.
 Commit when done.
 
 ## Goal
@@ -95,7 +95,7 @@ Use one fixture tree for all tests:
 
 ## Outcome
 
-**Nothing was checked on live Overleaf.** The agent had no browser. The pure functions are tested; the browser glue was only syntax-checked (`node -e "require('./underleaf.user.js')"`, which skips the browser section).
+**Nothing was checked on live Overleaf.** The agent had no browser. The pure functions are tested; the browser glue was only syntax-checked (`node -e "require('./overleaf-vim.user.js')"`, which skips the browser section).
 
 **Done as planned:** `treeMove`, `treeRight`, `treeLeft` and `treeActivate` with every case from section 2, in `test/tree.test.js`.
 

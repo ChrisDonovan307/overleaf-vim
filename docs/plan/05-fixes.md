@@ -1,7 +1,7 @@
 # 05 — Fixes from first live use
 
 Read `00-context.md` first.
-Files: `underleaf.user.js`, `test/core.test.js`, `README.md`.
+Files: `overleaf-vim.user.js`, `test/core.test.js`, `README.md`.
 
 ## Reported
 
@@ -16,7 +16,7 @@ Files: `underleaf.user.js`, `test/core.test.js`, `README.md`.
 2. Two wrong DOM facts in 00, now corrected there (checked in `file-tree-folder.tsx` and `file-tree-folder-list.tsx`):
    - Folder `li`s have no tabindex, so `focusRow` couldn't put the Tree cursor on a folder. It now sets `tabIndex = -1` first.
    - A folder's children render in a `ul` next to the folder `li`, not inside it, so every row read as depth 0. Depth now counts `ul[role=tree]` ancestors below the root list.
-3. The Palette runs a command before it closes, so a dialog the command opens records the Palette input as the element to give focus back to. That input is gone when the dialog closes, so focus falls to `body`. After each Palette run, underleaf waits until no visible `.modal`, `[aria-modal=true]` or `.command-palette` has been on screen for 300 ms, then focuses the Editor if focus is still on `body`.
+3. The Palette runs a command before it closes, so a dialog the command opens records the Palette input as the element to give focus back to. That input is gone when the dialog closes, so focus falls to `body`. After each Palette run, overleaf-vim waits until no visible `.modal`, `[aria-modal=true]` or `.command-palette` has been on screen for 300 ms, then focuses the Editor if focus is still on `body`.
 4. `editor`-scope keys required focus inside `.cm-editor`. Overleaf has one Editor and gives it the class `hidden` whenever the open entity isn't a doc (`layout/editor.tsx`), and when switching from an image to a doc it stays hidden until the doc loads. So focus sat on `body` and every key was dropped, for images and for docs opened from them.
    - `editor`-scope keys now apply anywhere except dialogs and text fields (inputs, contenteditable outside the Editor). `C-1` also works in text fields, since it never types text.
    - Tab switches and opening a file from the tree pick up focus that fell to `body` and put it in a **visible** Editor, for up to 3 s while the doc loads. They never take focus from a real element. Opening from the tree blurs the row so the hold can pick it up. Moving the Tree cursor cancels the hold.

@@ -11,15 +11,15 @@ The steps are:
 | 04 | `04-palette-commands.md`: Palette commands | 01 |
 | 05 | `05-fixes.md`: fixes from first live use | 01–04 |
 
-Steps 02–04 are independent features, but they all edit `underleaf.user.js`. Run them one after another (in any order), not in parallel.
+Steps 02–04 are independent features, but they all edit `overleaf-vim.user.js`. Run them one after another (in any order), not in parallel.
 
 ## Goal
 
-Overleaf with vim keybindings has no keyboard way to switch files, move through the File tree, or bind Palette commands to keys. underleaf is a Violentmonkey userscript on Firefox that adds those. The user keeps Vimium off on Overleaf. Later, underleaf may take over some Vimium jobs, which is why every action is a named Command bound through one Keymap.
+Overleaf with vim keybindings has no keyboard way to switch files, move through the File tree, or bind Palette commands to keys. overleaf-vim is a Violentmonkey userscript on Firefox that adds those. The user keeps Vimium off on Overleaf. Later, overleaf-vim may take over some Vimium jobs, which is why every action is a named Command bound through one Keymap.
 
 ## Decisions (settled with the user, do not re-open)
 
-- Delivery: **one userscript file**, `underleaf.user.js`, run by Violentmonkey on Firefox. No build step, no dependencies, no `package.json` unless it's needed for `node --test`.
+- Delivery: **one userscript file**, `overleaf-vim.user.js`, run by Violentmonkey on Firefox. No build step, no dependencies, no `package.json` unless it's needed for `node --test`.
 - It applies to `https://www.overleaf.com/project/*`.
 - Every action is a named **Command** in `COMMANDS`, and keys bind to it only through `KEYMAP`.
 - **TDD.** Logic lives in pure functions over plain data, tested with `node --test` (Node 24). DOM glue stays thin and is checked by hand against the manual checklist in each step.
@@ -107,7 +107,7 @@ window.dispatchEvent(new CustomEvent('UNSTABLE_editor:extensions', {
 
 **CSP on overleaf.com**: `script-src 'nonce-…' 'unsafe-inline' 'strict-dynamic' https:`. Because there is a nonce, injected inline `<script>` tags are blocked. Violentmonkey's `@inject-into page` may therefore fail. `@inject-into auto` falls back to content mode, where page objects are Xray-wrapped (`unsafeWindow`, `wrappedJSObject`), and callbacks passed into the page may need `exportFunction`. Step 01 settles this.
 
-**Editor focus**: CodeMirror 6 renders `.cm-editor > .cm-scroller > .cm-content[contenteditable]`. "Editor focused" means `document.activeElement?.closest('.cm-editor')`. To return to the Editor, call `.focus()` on `.cm-content`; CodeMirror keeps the selection. ✅ On a non-doc tab (image), focus doesn't fall to `body`: overleaf.com parks it in `<textarea aria-label="Invisible element to manage focus and prevent unintended behavior" tabindex="-1" style="position: absolute; left: -9999px">`. underleaf treats focus on any off-screen element as lost, the same as `body` (added in step 05).
+**Editor focus**: CodeMirror 6 renders `.cm-editor > .cm-scroller > .cm-content[contenteditable]`. "Editor focused" means `document.activeElement?.closest('.cm-editor')`. To return to the Editor, call `.focus()` on `.cm-content`; CodeMirror keeps the selection. ✅ On a non-doc tab (image), focus doesn't fall to `body`: overleaf.com parks it in `<textarea aria-label="Invisible element to manage focus and prevent unintended behavior" tabindex="-1" style="position: absolute; left: -9999px">`. overleaf-vim treats focus on any off-screen element as lost, the same as `body` (added in step 05).
 
 **Vim mode in the DOM** (fallback only, unverified): Normal mode draws a block cursor (`.cm-fat-cursor`). Insert mode shows `-- INSERT --` in the vim panel (`.cm-vim-panel`).
 
@@ -136,10 +136,10 @@ window.dispatchEvent(new CustomEvent('UNSTABLE_editor:extensions', {
 ## Script layout (created in step 01)
 
 ```
-underleaf.user.js   // ==UserScript== header, then:
+overleaf-vim.user.js   // ==UserScript== header, then:
                     //   pure section: keyName, KEYMAP, PALETTE, tabTarget, tree*, findExactRow …
                     //   browser section: COMMANDS, listeners, vim hookup (runs only in a browser)
                     //   `if (typeof module === 'object') module.exports = { …pure exports }`
-test/*.test.js      // node --test, require('../underleaf.user.js')
+test/*.test.js      // node --test, require('../overleaf-vim.user.js')
 ```
 The browser section must not run under Node: guard it with `typeof window !== 'undefined'`.

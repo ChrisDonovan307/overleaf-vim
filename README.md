@@ -1,4 +1,4 @@
-# underleaf
+# Overleaf VIM
 
 Vim-style keyboard navigation for [Overleaf](https://www.overleaf.com): switch between open-file tabs, move through the file tree, and bind Overleaf's command palette commands to keys.
 
@@ -12,7 +12,7 @@ Vim-style keyboard navigation for [Overleaf](https://www.overleaf.com): switch b
 ## Install
 
 1. Open the Violentmonkey dashboard and click **+** → **New**.
-2. Replace the template with the contents of [`underleaf.user.js`](underleaf.user.js), then save.
+2. Replace the template with the contents of [`overleaf-vim.user.js`](overleaf-vim.user.js), then save.
 3. Reload your Overleaf project.
 
 ## Keys
@@ -84,8 +84,3 @@ Overleaf's own keys still work: `C-A-p` opens the command palette and file searc
 
 If Overleaf hides a command (for example, **Close tab** with no tabs open), its key does nothing and logs a warning to the console.
 
-## Development
-
-```sh
-node --test
-```

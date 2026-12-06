@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { treeMove, treeRight, treeLeft, treeActivate, treeKey } = require('../underleaf.user.js')
+const { treeMove, treeRight, treeLeft, treeActivate, treeKey } = require('../overleaf-vim.user.js')
 
 // 0 main.tex, 1 chapters/ (expanded), 2 intro.tex, 3 method.tex, 4 figures/ (collapsed), 5 refs.bib
 const ROWS = [

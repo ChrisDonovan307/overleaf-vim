@@ -1,7 +1,7 @@
 # 04 — Palette commands
 
 Read `00-context.md` and the Outcome of `01-core-and-spike.md` first, especially spike question 4.
-Files: `underleaf.user.js`, `test/palette.test.js`.
+Files: `overleaf-vim.user.js`, `test/palette.test.js`.
 Commit when done.
 
 ## Goal
@@ -34,7 +34,7 @@ Replace the stubs for every `palette.*` Command. Each one runs its Palette comma
    - collect the `.command-palette-result-title` text of every `li.command-palette-result`
    - run `findExactRow` on them
    - when it finds a row, `.click()` that row's `button[role=menuitem]` and stop.
-5. If the limit runs out, close the Palette (dispatch the same `Ctrl+P` toggle, or `Escape` on the input). Then `console.warn('underleaf: palette command not available:', label)`.
+5. If the limit runs out, close the Palette (dispatch the same `Ctrl+P` toggle, or `Escape` on the input). Then `console.warn('overleaf-vim: palette command not available:', label)`.
    - This is normal when the command's own conditions don't hold, for example `Close tab` with no tabs open.
 
 Allow only one run at a time. Ignore a new palette Command while one is still running.

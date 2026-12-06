@@ -1,6 +1,6 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { findExactRow, paletteQuery } = require('../underleaf.user.js')
+const { findExactRow, paletteQuery } = require('../overleaf-vim.user.js')
 
 test('findExactRow returns the index of an exact match, not just the first row', () => {
   assert.equal(findExactRow(['View: Split view', 'View: PDF only'], 'View: PDF only'), 1)

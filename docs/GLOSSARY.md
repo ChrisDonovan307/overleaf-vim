@@ -1,4 +1,4 @@
-# underleaf
+# overleaf-vim
 
 Keyboard navigation for the Overleaf editor for people who use its vim keybindings: switching files, moving through the file tree, and Overleaf commands, all without the mouse.
 
@@ -26,7 +26,7 @@ _Avoid_: picker, quick-open, command bar
 A command listed in the Palette under an exact English label, such as `File: New file`.
 _Avoid_: action, menu item
 
-### underleaf concepts
+### overleaf-vim concepts
 
 **Tree mode**:
 The state in which the File tree has keyboard focus and vim-style keys drive it; it ends with an open, Esc, or click outside.
@@ -37,7 +37,7 @@ The File tree row that has keyboard focus in Tree mode; distinct from the file t
 _Avoid_: selection, highlight
 
 **Command**:
-A named underleaf action, such as `tab.next`, that keys bind to.
+A named overleaf-vim action, such as `tab.next`, that keys bind to.
 _Avoid_: shortcut, hotkey (those are the keys, not the action)
 
 **Keymap**:
