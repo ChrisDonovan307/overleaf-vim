@@ -31,7 +31,7 @@ const KEYMAP = {
     'C-A-BracketLeft': 'divider.left', 'C-A-BracketRight': 'divider.right',
     'C-A-S-h': 'tab.moveLeft', 'C-A-S-l': 'tab.moveRight',
     'C-A-v': 'palette.pdfTab',
-    'C-1': 'editor.focus',
+    'C-1': 'editor.focus', 'C-2': 'pdf.enter',
   },
   normal: {
     gt: 'tab.nextWrap', gT: 'tab.prevWrap',
@@ -52,6 +52,7 @@ const KEYMAP = {
     'C-d': 'tree.halfPageDown', 'C-u': 'tree.halfPageUp',
     l: 'tree.right', h: 'tree.left', Enter: 'tree.activate',
     Escape: 'tree.exit', 'C-A-e': 'tree.exit', 'C-1': 'tree.exit',
+    'C-2': 'pdf.enter',
   },
   outline: {
     j: 'outline.down', k: 'outline.up', gg: 'outline.top', G: 'outline.bottom',
@@ -467,11 +468,11 @@ if (typeof window !== 'undefined') {
       name = r.name ?? (pending || scope === 'tree' ? undefined : dispatch('editor', key))
       if (!name && !pending) return
     } else {
-      // Editor keys also work where no Editor has focus (non-text tabs, the page itself), except in dialogs, and in text fields unless it's C-1.
+      // Editor keys also work where no Editor has focus (non-text tabs, the page itself), except in dialogs, and in text fields unless it's C-1 or C-2.
       const a = document.activeElement
       const key = keyName(e)
       if (a && !a.closest('.cm-editor') && !focusLost() && (a.closest(MODAL) ||
-        (key !== 'C-1' && (a.isContentEditable || a.closest('input, textarea, select'))))) return
+        (key !== 'C-1' && key !== 'C-2' && (a.isContentEditable || a.closest('input, textarea, select'))))) return
       name = dispatch('editor', key)
       if (!name) return
     }

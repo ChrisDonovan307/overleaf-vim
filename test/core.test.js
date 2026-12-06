@@ -40,7 +40,7 @@ const EXPECTED = {
     'C-A-BracketLeft': 'divider.left', 'C-A-BracketRight': 'divider.right',
     'C-A-S-h': 'tab.moveLeft', 'C-A-S-l': 'tab.moveRight',
     'C-A-v': 'palette.pdfTab',
-    'C-1': 'editor.focus',
+    'C-1': 'editor.focus', 'C-2': 'pdf.enter',
   },
   normal: {
     gt: 'tab.nextWrap', gT: 'tab.prevWrap',
@@ -61,6 +61,7 @@ const EXPECTED = {
     'C-d': 'tree.halfPageDown', 'C-u': 'tree.halfPageUp',
     l: 'tree.right', h: 'tree.left', Enter: 'tree.activate',
     Escape: 'tree.exit', 'C-A-e': 'tree.exit', 'C-1': 'tree.exit',
+    'C-2': 'pdf.enter',
   },
   outline: {
     j: 'outline.down', k: 'outline.up', gg: 'outline.top', G: 'outline.bottom',

@@ -33,7 +33,7 @@ Overleaf with vim keybindings has no keyboard way to switch files, move through 
 
 ## The Keymap (source of truth; README mirrors it)
 
-`editor` scope: anywhere except dialogs and text fields (`C-1` works in text fields too), any vim mode.
+`editor` scope: anywhere except dialogs and text fields (`C-1` and `C-2` work in text fields too), any vim mode.
 
 | Key | Command |
 |---|---|
@@ -46,6 +46,7 @@ Overleaf with vim keybindings has no keyboard way to switch files, move through 
 | `C-A-BracketLeft` / `C-A-BracketRight` | `divider.left` / `divider.right`: Editor narrower / wider (`Ctrl+Alt+[` / `]`; `keyName` reads `code`) |
 | `C-A-v` | `palette.pdfTab` |
 | `C-1` | `editor.focus`: put focus back in the Editor |
+| `C-2` | `pdf.enter`: focus the PDF viewer |
 
 `normal` scope: Editor focused, vim Normal mode. Vim key notation.
 
@@ -92,6 +93,7 @@ Overleaf with vim keybindings has no keyboard way to switch files, move through 
 | `h` | `tree.left`: collapse an expanded folder, else move to the parent folder |
 | `Enter` | `tree.activate`: on a file, open it and return to the Editor; on a folder, toggle it |
 | `Escape`, `C-A-e`, `C-1` | `tree.exit`: back to the Editor, open nothing |
+| `C-2` | `pdf.enter` |
 
 Clicking outside the File tree also exits Tree mode.
 
