@@ -84,4 +84,25 @@ Write the results in an `## Outcome` section at the bottom of this file. Then bu
 
 ## Outcome
 
-_(filled in by the implementing agent: spike answers, chosen path, surprises)_
+**The spike was not run.** The agent had no browser and could not reach overleaf.com, so spike questions 1–5 have no live answers. The orchestrator chose a path instead:
+
+- **Path A (vim API)**, with `@inject-into auto`, `@grant none` and `@run-at document-start`. Why: `auto` tries page mode and falls back to content mode if CSP blocks the inline script. A small shim makes the vim hookup work in both modes:
+  - `pageWindow = unsafeWindow ?? window`
+  - callbacks go through `exportFunction(fn, pageWindow)` when it exists
+  - plain objects passed to `Vim.mapCommand` go through `cloneInto(obj, pageWindow)` when it exists
+  - the event detail is read as `(e.wrappedJSObject || e).detail`
+- Maps are registered once, on the first `UNSTABLE_editor:extensions`, because Vim state is global. After the listener is added, the script dispatches `editor:extension-loaded` in case the editor already exists. If `detail.CodeMirrorVim.Vim` is missing, it logs `console.warn('underleaf: vim API not found')`.
+- `gt`, `gT` and every `<Space>…` key: `Vim.defineAction(name, …)` plus `Vim.mapCommand(keys, 'action', name, {}, { context: 'normal' })`.
+
+**Deviations from the plan:**
+- Added `cloneInto` for the `mapCommand` argument objects. The orchestrator's shim covered only functions, but in content mode a page function can't read the properties of a content-script object without cloning it.
+- `keyName` returns `A-<key>` for Alt without Ctrl. The plan doesn't cover this case. Without it, Alt+j would read as `j` in Tree mode.
+
+**You must check these by hand on live Overleaf** (spike questions):
+1. Does the script load? Look for `underleaf loaded`. Check which mode Violentmonkey used (page or content fallback).
+2. Does `UNSTABLE_editor:extensions` reach the listener, and do `defineAction` + `mapCommand` mappings fire? If they don't, look for `underleaf: vim API not found`.
+3. In content mode: does `wrappedJSObject.detail` work? Are `exportFunction` and `cloneInto` enough, with no `Permission denied` errors?
+4. Does a synthetic `keydown` (`ctrlKey`, `key: 'p'`) dispatched on `window` open the Palette while the Editor has focus? Step 04 depends on this.
+5. Does the capturing `window` listener see and stop `Ctrl+Alt+h` before CodeMirror in Insert mode?
+
+**Unchecked:** every item on the manual checklist above.
