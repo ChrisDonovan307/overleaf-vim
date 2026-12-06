@@ -2,7 +2,17 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
-const { keyName, KEYMAP, PALETTE, COMMAND_NAMES, dispatch } = require('../underleaf.user.js')
+const { keyName, KEYMAP, PALETTE, COMMAND_NAMES, dispatch, offscreen } = require('../underleaf.user.js')
+
+test('offscreen is true only for rects fully outside the viewport', () => {
+  const rect = (left, top, w = 100, h = 20) => ({ left, top, right: left + w, bottom: top + h })
+  assert.equal(offscreen(rect(-9999, 0), 1000, 800), true)
+  assert.equal(offscreen(rect(1000, 0), 1000, 800), true)
+  assert.equal(offscreen(rect(0, 800), 1000, 800), true)
+  assert.equal(offscreen(rect(0, -20), 1000, 800), true)
+  assert.equal(offscreen(rect(10, 10), 1000, 800), false)
+  assert.equal(offscreen(rect(-50, 10), 1000, 800), false)
+})
 
 test('keyName builds Ctrl+Alt names from code', () => {
   assert.equal(keyName({ ctrlKey: true, altKey: true, code: 'KeyH', key: '˙' }), 'C-A-h')

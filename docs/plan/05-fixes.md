@@ -21,6 +21,7 @@ Files: `underleaf.user.js`, `test/core.test.js`, `README.md`.
    - `editor`-scope keys now apply anywhere except dialogs and text fields (inputs, contenteditable outside the Editor). `C-1` also works in text fields, since it never types text.
    - Tab switches and opening a file from the tree pick up focus that fell to `body` and put it in a **visible** Editor, for up to 3 s while the doc loads. They never take focus from a real element. Opening from the tree blurs the row so the hold can pick it up. Moving the Tree cursor cancels the hold.
    - Only a visible `.cm-content` is focused (`checkVisibility`), so keys never go into the hidden Editor behind an image preview.
+   - Follow-up after live use: on an image tab, focus lands on an off-screen helper `textarea` (`left: -9999px`), not on `body`. As a `textarea` it counted as a text field, so keys were dropped and the focus hold never fired. Focus on an element fully outside the viewport (`offscreen`) now counts as lost, like `body`. `@version` bumped to 0.1.1 so userscript managers pick up the change.
 
 **Manual checklist:**
 - [ ] From Tree mode, `Ctrl+1` returns to the Editor; Firefox doesn't switch to browser tab 1.
@@ -34,6 +35,8 @@ Files: `underleaf.user.js`, `test/core.test.js`, `README.md`.
 ## Outcome
 
 - Not checked on live Overleaf; all checklist items above are unchecked.
+- Live finding: with an image tab active, `document.activeElement` is Overleaf's off-screen "Invisible element to manage focus" `textarea`, so the image-tab item failed until the `offscreen` follow-up. The follow-up itself isn't checked live yet.
+- Any off-screen text field now loses its protection from `Ctrl+Alt` keys. None that takes typing is known.
 - The folder facts come from Overleaf's open-source `main`, which may differ from overleaf.com.
 - Deviation from 00: `editor`-scope keys no longer require Editor focus (decision updated in 00 at the user's request).
 - `C-1` is read from `key`, not `code`, so on layouts where Ctrl+1 doesn't give `key: '1'` (for example AZERTY) it won't match.

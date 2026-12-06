@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        underleaf
 // @namespace   underleaf
-// @version     0.1.0
+// @version     0.1.1
 // @description Vim-style keyboard navigation for Overleaf
 // @match       https://www.overleaf.com/project/*
 // @run-at      document-start
@@ -143,6 +143,10 @@ function paletteQuery(label) {
   return '>' + label
 }
 
+function offscreen(r, width, height) {
+  return r.right <= 0 || r.bottom <= 0 || r.left >= width || r.top >= height
+}
+
 if (typeof window !== 'undefined') {
   // Content mode (CSP fallback of @inject-into auto) sees page objects through Xrays.
   const pageWindow = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window
@@ -153,7 +157,11 @@ if (typeof window !== 'undefined') {
 
   const MODAL = '.modal, [aria-modal=true], .command-palette'
   const editorContent = () => [...document.querySelectorAll('.cm-editor .cm-content')].find(c => c.checkVisibility({ visibilityProperty: true }))
-  const focusLost = () => !document.activeElement || document.activeElement === document.body
+  // On non-doc tabs Overleaf parks focus in an off-screen textarea, which counts as lost too.
+  const focusLost = () => {
+    const a = document.activeElement
+    return !a || a === document.body || offscreen(a.getBoundingClientRect(), innerWidth, innerHeight)
+  }
   const modalOpen = () => [...document.querySelectorAll(MODAL)].some(m => m.checkVisibility())
   let holdUntil = 0
   // The Editor stays hidden until the doc loads, so keep picking up focus that fell to the page for a while.
@@ -347,7 +355,7 @@ if (typeof window !== 'undefined') {
       // Editor keys also work where no Editor has focus (non-text tabs, the page itself), except in dialogs, and in text fields unless it's C-1.
       const a = document.activeElement
       const key = keyName(e)
-      if (a && !a.closest('.cm-editor') && (a.closest(MODAL) ||
+      if (a && !a.closest('.cm-editor') && !focusLost() && (a.closest(MODAL) ||
         (key !== 'C-1' && (a.isContentEditable || a.closest('input, textarea, select'))))) return
       name = dispatch('editor', key)
       if (!name) return
@@ -379,4 +387,4 @@ if (typeof window !== 'undefined') {
   console.log('underleaf loaded')
 }
 
-if (typeof module === 'object') module.exports = { keyName, KEYMAP, PALETTE, COMMAND_NAMES, dispatch, tabTarget, treeMove, treeRight, treeLeft, treeActivate, treeKey, findExactRow, paletteQuery }
+if (typeof module === 'object') module.exports = { keyName, KEYMAP, PALETTE, COMMAND_NAMES, dispatch, tabTarget, treeMove, treeRight, treeLeft, treeActivate, treeKey, findExactRow, paletteQuery, offscreen }

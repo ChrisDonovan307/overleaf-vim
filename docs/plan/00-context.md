@@ -107,7 +107,7 @@ window.dispatchEvent(new CustomEvent('UNSTABLE_editor:extensions', {
 
 **CSP on overleaf.com**: `script-src 'nonce-…' 'unsafe-inline' 'strict-dynamic' https:`. Because there is a nonce, injected inline `<script>` tags are blocked. Violentmonkey's `@inject-into page` may therefore fail. `@inject-into auto` falls back to content mode, where page objects are Xray-wrapped (`unsafeWindow`, `wrappedJSObject`), and callbacks passed into the page may need `exportFunction`. Step 01 settles this.
 
-**Editor focus**: CodeMirror 6 renders `.cm-editor > .cm-scroller > .cm-content[contenteditable]`. "Editor focused" means `document.activeElement?.closest('.cm-editor')`. To return to the Editor, call `.focus()` on `.cm-content`; CodeMirror keeps the selection.
+**Editor focus**: CodeMirror 6 renders `.cm-editor > .cm-scroller > .cm-content[contenteditable]`. "Editor focused" means `document.activeElement?.closest('.cm-editor')`. To return to the Editor, call `.focus()` on `.cm-content`; CodeMirror keeps the selection. ✅ On a non-doc tab (image), focus doesn't fall to `body`: overleaf.com parks it in `<textarea aria-label="Invisible element to manage focus and prevent unintended behavior" tabindex="-1" style="position: absolute; left: -9999px">`. underleaf treats focus on any off-screen element as lost, the same as `body` (added in step 05).
 
 **Vim mode in the DOM** (fallback only, unverified): Normal mode draws a block cursor (`.cm-fat-cursor`). Insert mode shows `-- INSERT --` in the vim panel (`.cm-vim-panel`).
 

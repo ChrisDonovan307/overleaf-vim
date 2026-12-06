@@ -2,8 +2,6 @@
 
 Vim-style keyboard navigation for [Overleaf](https://www.overleaf.com): switch between open-file tabs, move through the file tree, and bind Overleaf's command palette commands to keys.
 
-> Status: in development. The plan is in [`docs/plan/`](docs/plan/00-context.md).
-
 ## Requirements
 
 - Firefox with [Violentmonkey](https://violentmonkey.github.io/).
