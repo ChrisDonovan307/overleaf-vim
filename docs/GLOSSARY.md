@@ -1,0 +1,49 @@
+# underleaf
+
+Keyboard navigation for the Overleaf editor for people who use its vim keybindings: switching files, moving through the file tree, and Overleaf commands, all without the mouse.
+
+## Language
+
+### Overleaf surfaces
+
+**Editor**:
+The CodeMirror text area where a file is edited, in either vim Normal or Insert mode.
+_Avoid_: code pane, source pane
+
+**File tree**:
+The project's file and folder list in Overleaf's left sidebar.
+_Avoid_: sidebar, explorer, file list
+
+**Open-file tabs**:
+The row of open files across the top of the editor, one tab per open file.
+_Avoid_: tabs (unqualified), browser tabs, buffers
+
+**Palette**:
+Overleaf's own command palette, opened with `Ctrl+Alt+P`, which searches files and runs Palette commands.
+_Avoid_: picker, quick-open, command bar
+
+**Palette command**:
+A command listed in the Palette under an exact English label, such as `File: New file`.
+_Avoid_: action, menu item
+
+### underleaf concepts
+
+**Tree mode**:
+The state in which the File tree has keyboard focus and vim-style keys drive it; it ends with an open, Esc, toggle, or click outside.
+_Avoid_: sidebar mode, explorer focus
+
+**Tree cursor**:
+The File tree row that has keyboard focus in Tree mode; distinct from the file that is currently open.
+_Avoid_: selection, highlight
+
+**Command**:
+A named underleaf action, such as `tab.next`, that keys bind to.
+_Avoid_: shortcut, hotkey (those are the keys, not the action)
+
+**Keymap**:
+The single table that binds keys to Commands, grouped by where the keys apply (editor, Normal mode, Tree mode).
+_Avoid_: bindings file, shortcuts list
+
+**Leader**:
+The `<Space>` prefix for Normal-mode key sequences that run Palette commands.
+_Avoid_: prefix key, chord
