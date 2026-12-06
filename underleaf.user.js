@@ -323,8 +323,11 @@ if (typeof window !== 'undefined') {
     if (!Vim) return console.warn('underleaf: vim API not found')
     vimMapped = true
     // The default <Space> -> l mapping would win over our <Space>… sequences.
-    Vim.unmap('<Space>')
-    Vim.map('<Space>', 'l', 'visual')
+    // unmap throws if the mapping is already gone (Overleaf pins a fork).
+    try {
+      Vim.unmap('<Space>')
+      Vim.map('<Space>', 'l', 'visual')
+    } catch {}
     for (const [keys, name] of Object.entries(KEYMAP.normal)) {
       Vim.defineAction(name, toPage(() => { COMMANDS[name]() }))
       Vim.mapCommand(keys, 'action', name, toPageObject({}), toPageObject({ context: 'normal' }))
