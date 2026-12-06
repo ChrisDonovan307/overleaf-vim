@@ -82,6 +82,14 @@ test('seqKey buffers <Space> and gg in the pdf and outline scopes', () => {
   assert.deepEqual(seqKey('outline', 'g', 'g'), { name: 'outline.top', pending: '' })
 })
 
+test('seqKey resolves normal-mode sequences for tabs with no Editor', () => {
+  const r = seqKey('normal', seqKey('normal', '', ' ').pending, 'w')
+  assert.deepEqual(r, { pending: '<Space>w' })
+  assert.deepEqual(seqKey('normal', r.pending, 'w'), { name: 'palette.closeTab', pending: '' })
+  assert.deepEqual(seqKey('normal', 'g', 'T'), { name: 'tab.prevWrap', pending: '' })
+  assert.deepEqual(seqKey('normal', '', 'C-A-h'), { pending: '' })
+})
+
 // 0 Intro, 1 Method (expanded), 2 Data, 3 Model (collapsed), 4 Results (no children)
 const OUTLINE = [
   { depth: 0, folder: false, expanded: false },

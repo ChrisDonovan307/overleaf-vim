@@ -25,7 +25,7 @@ Overleaf with vim keybindings has no keyboard way to switch files, move through 
 - Every action is a named **Command** in `COMMANDS`, and keys bind to it only through `KEYMAP`.
 - **TDD.** Logic lives in pure functions over plain data, tested with `node --test` (Node 24). DOM glue stays thin and is checked by hand against the manual checklist in each step.
 - `editor`-scope keys apply anywhere except text fields and dialogs, so they also work on image and other non-text tabs (changed in step 05; originally "only while focus is in the Editor"). Tree-mode keys apply while Tree mode is active.
-- `Ctrl+Alt+…` keys work in Normal **and** Insert mode. `gt`/`gT` and Leader sequences work in **Normal mode only**.
+- `Ctrl+Alt+…` keys work in Normal **and** Insert mode. `gt`/`gT` and Leader sequences work in **Normal mode only**, and also on tabs with no Editor (images, linked files), where the page listener runs the `normal` keymap itself.
 - Nothing wraps, **except `gt`/`gT`**, which wrap like vim.
 - No which-key popup. No custom file picker (Overleaf's Palette on `Ctrl+Alt+P` does that job).
 - Palette commands run by **driving the Palette**: open it, type `>` plus the exact label, then click the row whose title is exactly that label. If no row matches, log `console.warn` and do nothing.

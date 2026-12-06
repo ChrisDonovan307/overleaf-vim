@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        overleaf-vim
 // @namespace   overleaf-vim
-// @version     0.3.0
+// @version     0.3.1
 // @description Vim-style keyboard navigation for Overleaf
 // @match       https://www.overleaf.com/project/*
 // @run-at      document-start
@@ -451,6 +451,14 @@ if (typeof window !== 'undefined') {
     }
   }, true)
 
+  const seq = (scope, key) => {
+    const r = seqKey(scope, pending, key)
+    clearTimeout(pendingTimer)
+    pending = r.pending
+    if (pending) pendingTimer = setTimeout(() => { pending = '' }, 1000)
+    return r.name
+  }
+
   // One listener for every scope, so the C-A-e that enters Tree mode can't also exit it.
   window.addEventListener('keydown', e => {
     let name
@@ -460,21 +468,24 @@ if (typeof window !== 'undefined') {
       if (e.target.closest?.('input, textarea') || e.target.isContentEditable) return
       const key = keyName(e)
       if (key === null) return
-      const r = seqKey(scope, pending, key)
-      clearTimeout(pendingTimer)
-      pending = r.pending
-      if (pending) pendingTimer = setTimeout(() => { pending = '' }, 1000)
       // Outline and PDF keys with no binding there fall through to the editor scope.
-      name = r.name ?? (pending || scope === 'tree' ? undefined : dispatch('editor', key))
+      name = seq(scope, key) ?? (pending || scope === 'tree' ? undefined : dispatch('editor', key))
       if (!name && !pending) return
     } else {
       // Editor keys also work where no Editor has focus (non-text tabs, the page itself), except in dialogs, and in text fields unless it's C-1 or C-2.
       const a = document.activeElement
       const key = keyName(e)
+      if (key === null) return
       if (a && !a.closest('.cm-editor') && !focusLost() && (a.closest(MODAL) ||
         (key !== 'C-1' && key !== 'C-2' && (a.isContentEditable || a.closest('input, textarea, select'))))) return
-      name = dispatch('editor', key)
-      if (!name) return
+      // With no Editor (image or linked-file tab) Vim never sees normal-mode keys, so run them here.
+      if (!editorContent() && focusLost()) {
+        name = seq('normal', key) ?? (pending ? undefined : dispatch('editor', key))
+        if (!name && !pending) return
+      } else {
+        name = dispatch('editor', key)
+        if (!name) return
+      }
     }
     e.preventDefault()
     e.stopImmediatePropagation()
