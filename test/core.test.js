@@ -18,6 +18,7 @@ test('keyName builds Ctrl+Alt names from code', () => {
   assert.equal(keyName({ ctrlKey: true, altKey: true, code: 'KeyH', key: '˙' }), 'C-A-h')
   assert.equal(keyName({ ctrlKey: true, altKey: true, code: 'Digit1', key: '¡' }), 'C-A-1')
   assert.equal(keyName({ ctrlKey: true, altKey: true, shiftKey: true, code: 'KeyH', key: 'H' }), 'C-A-S-h')
+  assert.equal(keyName({ ctrlKey: true, altKey: true, code: 'BracketLeft', key: '[' }), 'C-A-BracketLeft')
 })
 
 test('keyName handles Ctrl only, no modifiers and Meta', () => {
@@ -35,8 +36,9 @@ const EXPECTED = {
     'C-A-5': 'tab.5', 'C-A-6': 'tab.6', 'C-A-7': 'tab.7', 'C-A-8': 'tab.8',
     'C-A-9': 'tab.last',
     'C-A-e': 'tree.enter',
-    'C-A-w': 'palette.closeTab',
-    'C-A-o': 'palette.closeOtherTabs',
+    'C-A-o': 'outline.enter',
+    'C-A-BracketLeft': 'divider.left', 'C-A-BracketRight': 'divider.right',
+    'C-A-S-h': 'tab.moveLeft', 'C-A-S-l': 'tab.moveRight',
     'C-A-v': 'palette.pdfTab',
     'C-1': 'editor.focus',
   },
@@ -51,12 +53,26 @@ const EXPECTED = {
     '<Space>im': 'palette.inlineMath', '<Space>iM': 'palette.displayMath', '<Space>it': 'palette.table',
     '<Space>ic': 'palette.citation', '<Space>il': 'palette.link', '<Space>ir': 'palette.crossReference',
     '<Space>if': 'palette.figure',
+    '<Space>ww': 'palette.closeTab', '<Space>wo': 'palette.closeOtherTabs',
+    '<Space>vr': 'pdf.enter', '<Space>vl': 'editor.focus',
   },
   tree: {
     j: 'tree.down', k: 'tree.up', gg: 'tree.top', G: 'tree.bottom',
     'C-d': 'tree.halfPageDown', 'C-u': 'tree.halfPageUp',
     l: 'tree.right', h: 'tree.left', Enter: 'tree.activate',
     Escape: 'tree.exit', 'C-A-e': 'tree.exit', 'C-1': 'tree.exit',
+  },
+  outline: {
+    j: 'outline.down', k: 'outline.up', gg: 'outline.top', G: 'outline.bottom',
+    'C-d': 'outline.halfPageDown', 'C-u': 'outline.halfPageUp',
+    l: 'outline.right', h: 'outline.left', Enter: 'outline.activate',
+    Escape: 'outline.exit', 'C-A-o': 'outline.exit', 'C-1': 'outline.exit',
+  },
+  pdf: {
+    j: 'pdf.down', k: 'pdf.up', h: 'pdf.left', l: 'pdf.right',
+    'C-d': 'pdf.halfPageDown', 'C-u': 'pdf.halfPageUp', 'C-f': 'pdf.pageDown', 'C-b': 'pdf.pageUp',
+    gg: 'pdf.top', G: 'pdf.bottom',
+    '<Space>vl': 'pdf.exit', Escape: 'pdf.exit', 'C-1': 'pdf.exit',
   },
 }
 
@@ -110,7 +126,7 @@ test('README lists every Keymap key in backticks', () => {
 test('dispatch looks up the Command or returns undefined', () => {
   assert.equal(dispatch('editor', 'C-A-h'), 'tab.prev')
   assert.equal(dispatch('tree', 'C-A-e'), 'tree.exit')
-  assert.equal(dispatch('editor', 'C-A-S-h'), undefined)
+  assert.equal(dispatch('editor', 'C-A-S-x'), undefined)
   assert.equal(dispatch('editor', 'toString'), undefined)
   assert.equal(dispatch('nope', 'j'), undefined)
 })

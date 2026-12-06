@@ -10,6 +10,7 @@ The steps are:
 | 03 | `03-tree-mode.md`: Tree mode | 01 |
 | 04 | `04-palette-commands.md`: Palette commands | 01 |
 | 05 | `05-fixes.md`: fixes from first live use | 01–04 |
+| 06 | `06-outline-pdf.md`: Outline mode, PDF keys, Divider, tab moves | 05 |
 
 Steps 02–04 are independent features, but they all edit `overleaf-vim.user.js`. Run them one after another (in any order), not in parallel.
 
@@ -39,9 +40,10 @@ Overleaf with vim keybindings has no keyboard way to switch files, move through 
 | `C-A-h` / `C-A-l` | `tab.prev` / `tab.next` (stop at the ends) |
 | `C-A-1` … `C-A-8` | `tab.1` … `tab.8` (a tab past the end does nothing) |
 | `C-A-9` | `tab.last` |
+| `C-A-S-h` / `C-A-S-l` | `tab.moveLeft` / `tab.moveRight` (stop at the ends) |
 | `C-A-e` | `tree.enter` |
-| `C-A-w` | `palette.closeTab` |
-| `C-A-o` | `palette.closeOtherTabs` |
+| `C-A-o` | `outline.enter` |
+| `C-A-BracketLeft` / `C-A-BracketRight` | `divider.left` / `divider.right`: Editor narrower / wider (`Ctrl+Alt+[` / `]`; `keyName` reads `code`) |
 | `C-A-v` | `palette.pdfTab` |
 | `C-1` | `editor.focus`: put focus back in the Editor |
 
@@ -61,6 +63,10 @@ Overleaf with vim keybindings has no keyboard way to switch files, move through 
 | `<Space>vP` | `palette.presentation` | `Presentation mode` |
 | `<Space>,` | `palette.settings` | `Open settings` |
 | `<Space>wc` | `palette.wordCount` | `Word count` |
+| `<Space>ww` | `palette.closeTab` | `Close tab` |
+| `<Space>wo` | `palette.closeOtherTabs` | `Close other tabs` |
+| `<Space>vr` | `pdf.enter`: focus the PDF viewer | — |
+| `<Space>vl` | `editor.focus` | — |
 | `<Space>hh` | `palette.history` | `Show version history` |
 | `<Space>cr` | `palette.recompileFromScratch` | `Recompile from scratch` |
 | `<Space>cx` | `palette.stopCompile` | `Stop compilation` |
@@ -75,8 +81,6 @@ Overleaf with vim keybindings has no keyboard way to switch files, move through 
 | `<Space>ir` | `palette.crossReference` | `Insert: Cross reference` |
 | `<Space>if` | `palette.figure` | `Insert: Figure from your computer` |
 
-Labels used only by `editor` keys: `palette.closeTab` → `Close tab`, `palette.closeOtherTabs` → `Close other tabs`.
-
 `tree` scope: Tree mode active.
 
 | Key | Command |
@@ -90,6 +94,28 @@ Labels used only by `editor` keys: `palette.closeTab` → `Close tab`, `palette.
 | `Escape`, `C-A-e`, `C-1` | `tree.exit`: back to the Editor, open nothing |
 
 Clicking outside the File tree also exits Tree mode.
+
+`outline` scope: Outline mode active. Same as `tree`, but `C-A-o` exits instead of `C-A-e`, and keys bound nowhere here fall through to `editor`.
+
+| Key | Command |
+|---|---|
+| `j` / `k` | `outline.down` / `outline.up` (stop at the ends) |
+| `gg` / `G` | `outline.top` / `outline.bottom` |
+| `C-d` / `C-u` | `outline.halfPageDown` / `outline.halfPageUp` |
+| `l` | `outline.right`: expand a collapsed heading, else move to its first child |
+| `h` | `outline.left`: collapse an expanded heading, else move to its parent |
+| `Enter` | `outline.activate`: jump the Editor to the heading and return to the Editor (never toggles) |
+| `Escape`, `C-A-o`, `C-1` | `outline.exit` |
+
+`pdf` scope: focus inside `.pdfjs-viewer-inner`, or the PDF tab (`/detached`) with focus lost. Never in text fields. Unbound keys fall through to `editor`.
+
+| Key | Command |
+|---|---|
+| `j` / `k`, `h` / `l` | `pdf.down` / `pdf.up`, `pdf.left` / `pdf.right` (60 px step) |
+| `C-d` / `C-u` | `pdf.halfPageDown` / `pdf.halfPageUp` |
+| `C-f` / `C-b` | `pdf.pageDown` / `pdf.pageUp` |
+| `gg` / `G` | `pdf.top` / `pdf.bottom` |
+| `<Space>vl`, `Escape`, `C-1` | `pdf.exit`: focus the Editor (nothing in the PDF tab) |
 
 ## Facts about Overleaf (from the open-source code at `github.com/overleaf/overleaf`, `services/web/frontend/js/features/`)
 
@@ -133,11 +159,13 @@ window.dispatchEvent(new CustomEvent('UNSTABLE_editor:extensions', {
 - Clicking a row's button runs the command and closes the Palette.
 - A command appears only when its own conditions hold (for example, `Close tab` needs an open tab, and file commands need write access).
 
+**File outline, PDF viewer, Divider, tab drop**: see the facts in `06-outline-pdf.md` (from the source, not checked live).
+
 ## Script layout (created in step 01)
 
 ```
 overleaf-vim.user.js   // ==UserScript== header, then:
-                    //   pure section: keyName, KEYMAP, PALETTE, tabTarget, tree*, findExactRow …
+                    //   pure section: keyName, KEYMAP, PALETTE, tabTarget, tree*, seqKey, pdfScroll, findExactRow …
                     //   browser section: COMMANDS, listeners, vim hookup (runs only in a browser)
                     //   `if (typeof module === 'object') module.exports = { …pure exports }`
 test/*.test.js      // node --test, require('../overleaf-vim.user.js')

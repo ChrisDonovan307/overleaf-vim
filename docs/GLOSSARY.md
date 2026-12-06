@@ -14,6 +14,18 @@ _Avoid_: code pane, source pane
 The project's file and folder list in Overleaf's left sidebar.
 _Avoid_: sidebar, explorer, file list
 
+**File outline**:
+Overleaf's list of a `.tex` file's sections, below the File tree; clicking a heading jumps the Editor to it.
+_Avoid_: TOC, outline pane
+
+**PDF viewer**:
+The compiled PDF, either beside the Editor (split view) or in its own browser tab (the PDF tab).
+_Avoid_: preview, PDF pane
+
+**Divider**:
+The draggable bar between the Editor and the PDF viewer in split view.
+_Avoid_: splitter, resize handle, gutter
+
 **Open-file tabs**:
 The row of open files across the top of the editor, one tab per open file.
 _Avoid_: tabs (unqualified), browser tabs, buffers
@@ -35,6 +47,10 @@ _Avoid_: sidebar mode, explorer focus
 **Tree cursor**:
 The File tree row that has keyboard focus in Tree mode; distinct from the file that is currently open.
 _Avoid_: selection, highlight
+
+**Outline mode**:
+Like Tree mode, but for the File outline; it ends with a jump, Esc, or click outside.
+_Avoid_: outline focus
 
 **Command**:
 A named overleaf-vim action, such as `tab.next`, that keys bind to.

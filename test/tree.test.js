@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { treeMove, treeRight, treeLeft, treeActivate, treeKey } = require('../overleaf-vim.user.js')
+const { treeMove, treeRight, treeLeft, treeActivate, seqKey } = require('../overleaf-vim.user.js')
 
 // 0 main.tex, 1 chapters/ (expanded), 2 intro.tex, 3 method.tex, 4 figures/ (collapsed), 5 refs.bib
 const ROWS = [
@@ -52,20 +52,50 @@ test('treeActivate', () => {
   assert.deepEqual(treeActivate(ROWS, 1), { toggle: 1 })
 })
 
-test('treeKey buffers g for gg', () => {
-  assert.deepEqual(treeKey('', 'g'), { pending: 'g' })
-  assert.deepEqual(treeKey('g', 'g'), { name: 'tree.top', pending: '' })
-  assert.deepEqual(treeKey('', 'j'), { name: 'tree.down', pending: '' })
-  assert.deepEqual(treeKey('g', 'j'), { name: 'tree.down', pending: '' })
-  assert.deepEqual(treeKey('g', 'x'), { pending: '' })
-  assert.deepEqual(treeKey('', 'x'), { pending: '' })
+test('seqKey buffers g for gg', () => {
+  assert.deepEqual(seqKey('tree', '', 'g'), { pending: 'g' })
+  assert.deepEqual(seqKey('tree', 'g', 'g'), { name: 'tree.top', pending: '' })
+  assert.deepEqual(seqKey('tree', '', 'j'), { name: 'tree.down', pending: '' })
+  assert.deepEqual(seqKey('tree', 'g', 'j'), { name: 'tree.down', pending: '' })
+  assert.deepEqual(seqKey('tree', 'g', 'x'), { pending: '' })
+  assert.deepEqual(seqKey('tree', '', 'x'), { pending: '' })
 })
 
-test('treeKey only buffers lowercase sequences', () => {
-  assert.deepEqual(treeKey('', 'E'), { pending: '' })
-  assert.deepEqual(treeKey('', 'C'), { pending: '' })
+test('seqKey only buffers lowercase sequences', () => {
+  assert.deepEqual(seqKey('tree', '', 'E'), { pending: '' })
+  assert.deepEqual(seqKey('tree', '', 'C'), { pending: '' })
 })
 
 test('treeActivate without a row', () => {
   assert.equal(treeActivate(ROWS, -1), null)
+})
+
+test('seqKey buffers <Space> and gg in the pdf and outline scopes', () => {
+  let r = seqKey('pdf', '', ' ')
+  assert.deepEqual(r, { pending: '<Space>' })
+  r = seqKey('pdf', r.pending, 'v')
+  assert.deepEqual(r, { pending: '<Space>v' })
+  assert.deepEqual(seqKey('pdf', r.pending, 'l'), { name: 'pdf.exit', pending: '' })
+  assert.deepEqual(seqKey('pdf', '<Space>', 'x'), { pending: '' })
+  assert.deepEqual(seqKey('pdf', '<Space>', 'Escape'), { name: 'pdf.exit', pending: '' })
+  assert.deepEqual(seqKey('pdf', '', '<'), { pending: '' })
+  assert.deepEqual(seqKey('outline', 'g', 'g'), { name: 'outline.top', pending: '' })
+})
+
+// 0 Intro, 1 Method (expanded), 2 Data, 3 Model (collapsed), 4 Results (no children)
+const OUTLINE = [
+  { depth: 0, folder: false, expanded: false },
+  { depth: 0, folder: true, expanded: true },
+  { depth: 1, folder: false, expanded: false },
+  { depth: 1, folder: true, expanded: false },
+  { depth: 0, folder: false, expanded: false },
+]
+
+test('outline rows use the tree functions', () => {
+  assert.equal(treeMove(OUTLINE, 4, 'down'), 4)
+  assert.deepEqual(treeRight(OUTLINE, 1), { move: 2 })
+  assert.deepEqual(treeRight(OUTLINE, 3), { expand: 3 })
+  assert.equal(treeRight(OUTLINE, 4), null)
+  assert.deepEqual(treeLeft(OUTLINE, 3), { move: 1 })
+  assert.deepEqual(treeLeft(OUTLINE, 1), { collapse: 1 })
 })

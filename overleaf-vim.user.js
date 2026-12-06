@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        overleaf-vim
 // @namespace   overleaf-vim
-// @version     0.2.0
+// @version     0.3.0
 // @description Vim-style keyboard navigation for Overleaf
 // @match       https://www.overleaf.com/project/*
 // @run-at      document-start
@@ -27,8 +27,9 @@ const KEYMAP = {
     'C-A-5': 'tab.5', 'C-A-6': 'tab.6', 'C-A-7': 'tab.7', 'C-A-8': 'tab.8',
     'C-A-9': 'tab.last',
     'C-A-e': 'tree.enter',
-    'C-A-w': 'palette.closeTab',
-    'C-A-o': 'palette.closeOtherTabs',
+    'C-A-o': 'outline.enter',
+    'C-A-BracketLeft': 'divider.left', 'C-A-BracketRight': 'divider.right',
+    'C-A-S-h': 'tab.moveLeft', 'C-A-S-l': 'tab.moveRight',
     'C-A-v': 'palette.pdfTab',
     'C-1': 'editor.focus',
   },
@@ -43,12 +44,26 @@ const KEYMAP = {
     '<Space>im': 'palette.inlineMath', '<Space>iM': 'palette.displayMath', '<Space>it': 'palette.table',
     '<Space>ic': 'palette.citation', '<Space>il': 'palette.link', '<Space>ir': 'palette.crossReference',
     '<Space>if': 'palette.figure',
+    '<Space>ww': 'palette.closeTab', '<Space>wo': 'palette.closeOtherTabs',
+    '<Space>vr': 'pdf.enter', '<Space>vl': 'editor.focus',
   },
   tree: {
     j: 'tree.down', k: 'tree.up', gg: 'tree.top', G: 'tree.bottom',
     'C-d': 'tree.halfPageDown', 'C-u': 'tree.halfPageUp',
     l: 'tree.right', h: 'tree.left', Enter: 'tree.activate',
     Escape: 'tree.exit', 'C-A-e': 'tree.exit', 'C-1': 'tree.exit',
+  },
+  outline: {
+    j: 'outline.down', k: 'outline.up', gg: 'outline.top', G: 'outline.bottom',
+    'C-d': 'outline.halfPageDown', 'C-u': 'outline.halfPageUp',
+    l: 'outline.right', h: 'outline.left', Enter: 'outline.activate',
+    Escape: 'outline.exit', 'C-A-o': 'outline.exit', 'C-1': 'outline.exit',
+  },
+  pdf: {
+    j: 'pdf.down', k: 'pdf.up', h: 'pdf.left', l: 'pdf.right',
+    'C-d': 'pdf.halfPageDown', 'C-u': 'pdf.halfPageUp', 'C-f': 'pdf.pageDown', 'C-b': 'pdf.pageUp',
+    gg: 'pdf.top', G: 'pdf.bottom',
+    '<Space>vl': 'pdf.exit', Escape: 'pdf.exit', 'C-1': 'pdf.exit',
   },
 }
 
@@ -128,11 +143,21 @@ function treeActivate(rows, cursor) {
   return rows[cursor].folder ? { toggle: cursor } : { open: cursor }
 }
 
-function treeKey(pending, key) {
-  const seq = pending + key
-  if (Object.hasOwn(KEYMAP.tree, seq)) return { name: KEYMAP.tree[seq], pending: '' }
-  if (Object.keys(KEYMAP.tree).some(k => k.length > seq.length && /^[a-z]+$/.test(k) && k.startsWith(seq))) return { pending: seq }
-  return pending ? treeKey('', key) : { pending: '' }
+function seqKey(scope, pending, key) {
+  const keys = KEYMAP[scope]
+  const seq = pending + (key === ' ' ? '<Space>' : key)
+  if (Object.hasOwn(keys, seq)) return { name: keys[seq], pending: '' }
+  // Only gg-like and <Space>… sequences buffer, so E, C or < never wait for Escape, C-d or <Space>.
+  if (/^(<Space>)?[a-z]*$/.test(seq) && Object.keys(keys).some(k => k.length > seq.length && k.startsWith(seq))) return { pending: seq }
+  return pending ? seqKey(scope, '', key) : { pending: '' }
+}
+
+function pdfScroll(cmd, { scrollTop, clientHeight, scrollHeight, step }) {
+  const t = { down: scrollTop + step, up: scrollTop - step,
+    halfDown: scrollTop + clientHeight / 2, halfUp: scrollTop - clientHeight / 2,
+    pageDown: scrollTop + clientHeight - step, pageUp: scrollTop - clientHeight + step,
+    top: 0, bottom: Infinity }[cmd]
+  return Math.max(0, Math.min(scrollHeight - clientHeight, t))
 }
 
 function findExactRow(titles, label) {
@@ -201,30 +226,54 @@ if (typeof window !== 'undefined') {
   let pending = '', pendingTimer
 
   const TREE = '[data-testid=file-tree]'
-  const rowEls = () => [...document.querySelectorAll('[data-testid=file-tree-list-root] li[role=treeitem]')]
-  // A folder's children render in a ul next to its li, not inside it, so count the nested lists.
-  const depthOf = el => {
-    let d = 0
-    while ((el = el.parentElement?.closest('ul[role=tree]')) && el.dataset.testid !== 'file-tree-list-root') d++
-    return d
+  const OUTLINE = '.outline-pane'
+  // One config per list mode; `row` is the selector of a focusable row inside `root`.
+  const LISTS = {
+    tree: {
+      root: TREE,
+      row: 'li[role=treeitem]',
+      rowEls: () => [...document.querySelectorAll('[data-testid=file-tree-list-root] li[role=treeitem]')],
+      // A folder's children render in a ul next to its li, not inside it, so count the nested lists.
+      depthOf: el => {
+        let d = 0
+        while ((el = el.parentElement?.closest('ul[role=tree]')) && el.dataset.testid !== 'file-tree-list-root') d++
+        return d
+      },
+      toggle: el => el.querySelector('button.file-tree-entity-button')?.click(),
+      activate: el => el.click(),
+    },
+    outline: {
+      root: OUTLINE,
+      row: 'li.outline-item',
+      rowEls: () => [...document.querySelectorAll('.outline-item-list-root li.outline-item')],
+      // Unlike the File tree, a heading's children are nested inside its li.
+      depthOf: el => {
+        let d = 0
+        while ((el = el.parentElement?.closest('li.outline-item'))) d++
+        return d
+      },
+      toggle: el => el.querySelector(':scope > .outline-item-row button.outline-item-expand-collapse-btn')?.click(),
+      activate: el => el.querySelector(':scope > .outline-item-row button.outline-item-link')?.click(),
+    },
   }
-  const rowOf = el => ({
-    depth: depthOf(el),
-    folder: el.hasAttribute('aria-expanded'),
-    expanded: el.getAttribute('aria-expanded') === 'true',
-  })
-  const treeState = () => {
-    const els = rowEls()
-    return { els, rows: els.map(rowOf), cursor: els.indexOf(document.activeElement?.closest('li[role=treeitem]')) }
+  const listState = name => {
+    const list = LISTS[name]
+    const els = list.rowEls()
+    const rows = els.map(el => ({
+      depth: list.depthOf(el),
+      folder: el.hasAttribute('aria-expanded'),
+      expanded: el.getAttribute('aria-expanded') === 'true',
+    }))
+    return { els, rows, cursor: els.indexOf(document.activeElement?.closest(list.row)) }
   }
-  const focusRow = el => {
+  const focusRow = (name, el) => {
     if (!el) return
     holdUntil = 0
-    // Overleaf gives folder rows no tabindex, so they can't take focus otherwise.
+    // Overleaf gives folder and outline rows no tabindex, so they can't take focus otherwise.
     if (!el.hasAttribute('tabindex')) el.tabIndex = -1
     el.focus({ preventScroll: true })
     if (document.activeElement !== el) return
-    mode = 'tree'
+    mode = name
     ;(el.firstElementChild ?? el).scrollIntoView({ block: 'nearest' })
   }
   const toEditor = () => {
@@ -232,49 +281,111 @@ if (typeof window !== 'undefined') {
     pending = ''
     editorContent()?.focus()
   }
-  const pageSize = els => {
-    const r = document.querySelector(TREE)?.getBoundingClientRect()
+  const pageSize = (name, els) => {
+    const r = document.querySelector(LISTS[name].root)?.getBoundingClientRect()
     const rowH = els[0]?.firstElementChild?.offsetHeight
     if (!r || !rowH) return 1
     return Math.max(1, Math.floor((Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / rowH / 2))
   }
-  const move = cmd => () => {
-    const { els, rows, cursor } = treeState()
-    focusRow(els[treeMove(rows, cursor, cmd, pageSize(els))])
+  const move = (name, cmd) => () => {
+    const { els, rows, cursor } = listState(name)
+    focusRow(name, els[treeMove(rows, cursor, cmd, pageSize(name, els))])
   }
-  const toggle = el => {
-    const i = rowEls().indexOf(el)
-    el.querySelector('button.file-tree-entity-button')?.click()
-    requestAnimationFrame(() => focusRow(el.isConnected ? el : rowEls()[i]))
+  const toggle = (name, el) => {
+    const i = LISTS[name].rowEls().indexOf(el)
+    LISTS[name].toggle(el)
+    requestAnimationFrame(() => focusRow(name, el.isConnected ? el : LISTS[name].rowEls()[i]))
   }
-  const act = (els, a) => {
+  const act = (name, els, a) => {
     if (!a) return
-    if ('move' in a) focusRow(els[a.move])
+    if ('move' in a) focusRow(name, els[a.move])
     else if ('open' in a) {
-      els[a.open].click()
+      LISTS[name].activate(els[a.open])
       els[a.open].blur()
       toEditor()
       holdEditorFocus()
-    } else toggle(els[a.expand ?? a.collapse ?? a.toggle])
+    } else toggle(name, els[a.expand ?? a.collapse ?? a.toggle])
   }
-  const withCursor = fn => () => {
-    const { els, rows, cursor } = treeState()
-    if (cursor >= 0) act(els, fn(rows, cursor))
+  const withCursor = (name, fn) => () => {
+    const { els, rows, cursor } = listState(name)
+    if (cursor >= 0) act(name, els, fn(rows, cursor))
   }
+  for (const name of Object.keys(LISTS)) Object.assign(COMMANDS, {
+    [name + '.exit']: toEditor,
+    [name + '.down']: move(name, 'down'), [name + '.up']: move(name, 'up'),
+    [name + '.top']: move(name, 'top'), [name + '.bottom']: move(name, 'bottom'),
+    [name + '.halfPageDown']: move(name, 'halfDown'), [name + '.halfPageUp']: move(name, 'halfUp'),
+    [name + '.right']: withCursor(name, treeRight),
+    [name + '.left']: withCursor(name, treeLeft),
+  })
   Object.assign(COMMANDS, {
     'tree.enter': () => {
       // shortcut: a file inside a collapsed folder isn't in the DOM and the tree gives no path to it, so fall back to row 0.
-      const els = rowEls()
-      focusRow(els.find(el => el.classList.contains('selected')) || els[0])
+      const els = LISTS.tree.rowEls()
+      focusRow('tree', els.find(el => el.classList.contains('selected')) || els[0])
     },
-    'tree.exit': toEditor,
+    'tree.activate': withCursor('tree', treeActivate),
+    'outline.enter': async () => {
+      if (document.querySelector('.outline-pane-disabled')) return console.warn('overleaf-vim: the file outline is only available for .tex files')
+      if (!document.querySelector('.outline-body')) document.querySelector('.outline-header button')?.click()
+      const els = await waitFor(() => { const els = LISTS.outline.rowEls(); return els.length && els })
+      if (els) focusRow('outline', els.find(el => el.getAttribute('aria-current') === 'true') || els[0])
+    },
+    // Enter on a heading always jumps, never toggles.
+    'outline.activate': withCursor('outline', (rows, cursor) => ({ open: cursor })),
     'editor.focus': toEditor,
-    'tree.down': move('down'), 'tree.up': move('up'),
-    'tree.top': move('top'), 'tree.bottom': move('bottom'),
-    'tree.halfPageDown': move('halfDown'), 'tree.halfPageUp': move('halfUp'),
-    'tree.right': withCursor(treeRight),
-    'tree.left': withCursor(treeLeft),
-    'tree.activate': withCursor(treeActivate),
+  })
+
+  const PDF = '.pdfjs-viewer-inner'
+  const pdfViewer = () => document.activeElement?.closest(PDF) ?? [...document.querySelectorAll(PDF)].find(el => el.checkVisibility())
+  // The PDF tab (/detached) has no Editor, so there the keys also apply while focus is lost.
+  const inPdf = () => document.activeElement?.closest(PDF) || (location.pathname.endsWith('/detached') && focusLost())
+  const PDF_STEP = 60 // shortcut: fixed step of about 3 lines at normal zoom, scale it with the zoom if it feels wrong.
+  const scrollPdf = (cmd, horizontal) => () => {
+    const el = pdfViewer()
+    if (!el) return
+    const top = pdfScroll(cmd, horizontal
+      ? { scrollTop: el.scrollLeft, clientHeight: el.clientWidth, scrollHeight: el.scrollWidth, step: PDF_STEP }
+      : { scrollTop: el.scrollTop, clientHeight: el.clientHeight, scrollHeight: el.scrollHeight, step: PDF_STEP })
+    el.scrollTo({ [horizontal ? 'left' : 'top']: top, behavior: 'instant' })
+  }
+  Object.assign(COMMANDS, {
+    'pdf.enter': () => {
+      const el = [...document.querySelectorAll(PDF)].find(el => el.checkVisibility())
+      if (!el) return console.warn('overleaf-vim: no visible PDF viewer')
+      holdUntil = 0
+      el.focus({ preventScroll: true })
+    },
+    'pdf.exit': toEditor,
+    'pdf.down': scrollPdf('down'), 'pdf.up': scrollPdf('up'),
+    'pdf.left': scrollPdf('up', true), 'pdf.right': scrollPdf('down', true),
+    'pdf.halfPageDown': scrollPdf('halfDown'), 'pdf.halfPageUp': scrollPdf('halfUp'),
+    'pdf.pageDown': scrollPdf('pageDown'), 'pdf.pageUp': scrollPdf('pageUp'),
+    'pdf.top': scrollPdf('top'), 'pdf.bottom': scrollPdf('bottom'),
+  })
+
+  // react-resizable-panels moves the Divider on arrow-key keydown on its handle.
+  const moveDivider = key => () => {
+    const handle = [...document.querySelectorAll('[data-panel-resize-handle-id]')].find(h => h.nextElementSibling?.id === 'ide-redesign-pdf-panel')
+    if (handle?.dataset.panelResizeHandleEnabled !== 'true') return
+    handle.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+  }
+  // Overleaf reorders tabs only by drag and drop, so fake a drop on the neighbor.
+  const moveTab = step => () => {
+    const tabs = [...document.querySelectorAll('.editor-tabs-row [role=tab]')]
+    const current = tabs.findIndex(t => t.getAttribute('aria-selected') === 'true')
+    const target = current < 0 ? null : tabTarget(tabs.length, current, { step })
+    if (target === null) return
+    const r = tabs[target].getBoundingClientRect()
+    const dataTransfer = new pageWindow.DataTransfer()
+    dataTransfer.setData('text/x.tab-id', tabs[current].dataset.tabId)
+    tabs[target].dispatchEvent(new pageWindow.DragEvent('drop', {
+      bubbles: true, cancelable: true, dataTransfer, clientX: step > 0 ? r.right - 1 : r.left + 1,
+    }))
+  }
+  Object.assign(COMMANDS, {
+    'divider.left': moveDivider('ArrowLeft'), 'divider.right': moveDivider('ArrowRight'),
+    'tab.moveLeft': moveTab(-1), 'tab.moveRight': moveTab(1),
   })
 
   const PALETTE_INPUT = '.command-palette-input input'
@@ -327,30 +438,34 @@ if (typeof window !== 'undefined') {
   for (const name of Object.keys(PALETTE)) COMMANDS[name] = () => runPalette(PALETTE[name])
 
   const STYLE = document.createElement('style')
-  STYLE.textContent = `${TREE} li[role=treeitem]:focus > .entity { outline: 2px solid; }`
+  STYLE.textContent = `${TREE} li[role=treeitem]:focus > .entity, .outline-item:focus > .outline-item-row { outline: 2px solid; }`
   document.documentElement.append(STYLE)
 
   document.addEventListener('focusout', e => {
     if (!e.relatedTarget && !document.hasFocus()) return
-    if (mode === 'tree' && e.target.closest?.(TREE) && !e.relatedTarget?.closest?.(TREE)) {
+    const root = LISTS[mode]?.root
+    if (root && e.target.closest?.(root) && !e.relatedTarget?.closest?.(root)) {
       mode = 'editor'
       pending = ''
     }
   }, true)
 
-  // One listener for both scopes, so the C-A-e that enters Tree mode can't also exit it.
+  // One listener for every scope, so the C-A-e that enters Tree mode can't also exit it.
   window.addEventListener('keydown', e => {
     let name
-    if (mode === 'tree' && document.activeElement?.closest(TREE + ' li[role=treeitem]')) {
-      if (e.target.closest?.('input, textarea')) return
+    const list = LISTS[mode]
+    const scope = list && document.activeElement?.closest(`${list.root} ${list.row}`) ? mode : inPdf() ? 'pdf' : 'editor'
+    if (scope !== 'editor') {
+      if (e.target.closest?.('input, textarea') || e.target.isContentEditable) return
       const key = keyName(e)
       if (key === null) return
-      const r = treeKey(pending, key)
+      const r = seqKey(scope, pending, key)
       clearTimeout(pendingTimer)
       pending = r.pending
       if (pending) pendingTimer = setTimeout(() => { pending = '' }, 1000)
-      if (!r.name && !pending) return
-      name = r.name
+      // Outline and PDF keys with no binding there fall through to the editor scope.
+      name = r.name ?? (pending || scope === 'tree' ? undefined : dispatch('editor', key))
+      if (!name && !pending) return
     } else {
       // Editor keys also work where no Editor has focus (non-text tabs, the page itself), except in dialogs, and in text fields unless it's C-1.
       const a = document.activeElement
@@ -387,4 +502,4 @@ if (typeof window !== 'undefined') {
   console.log('overleaf-vim loaded')
 }
 
-if (typeof module === 'object') module.exports = { keyName, KEYMAP, PALETTE, COMMAND_NAMES, dispatch, tabTarget, treeMove, treeRight, treeLeft, treeActivate, treeKey, findExactRow, paletteQuery, offscreen }
+if (typeof module === 'object') module.exports = { keyName, KEYMAP, PALETTE, COMMAND_NAMES, dispatch, tabTarget, treeMove, treeRight, treeLeft, treeActivate, seqKey, pdfScroll, findExactRow, paletteQuery, offscreen }

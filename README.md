@@ -1,13 +1,13 @@
 # Overleaf VIM
 
-Vim-style keyboard navigation for [Overleaf](https://www.overleaf.com): switch between open-file tabs, move through the file tree, and bind Overleaf's command palette commands to keys.
+Vim-style keyboard navigation for [Overleaf](https://www.overleaf.com): switch between open-file tabs, move through the file tree and file outline, scroll the PDF, and bind Overleaf's command palette commands to keys.
 
 ## Requirements
 
 - Firefox with [Violentmonkey](https://violentmonkey.github.io/).
 - In Overleaf's settings, **Keybindings: Vim**.
 - To use the tab keys, turn on Overleaf's open-file tabs.
-- Turn Vimium (or similar) off for `overleaf.com`, because it competes for the same keys.
+- Turn Vimium (or similar) off for all of `overleaf.com`, because it competes for the same keys. The PDF in its own tab gets only the PDF scroll keys. For browser tabs and history use Firefox's own keys (`Ctrl+PgUp`/`PgDn`, `Ctrl+W`, `Alt+←`); there is no replacement for link hints.
 
 ## Install
 
@@ -17,7 +17,7 @@ Vim-style keyboard navigation for [Overleaf](https://www.overleaf.com): switch b
 
 ## Keys
 
-`C-A-…` keys work anywhere except text fields and dialogs, so they also work on image and other non-text tabs. `C-1` works in text fields too. Tree-mode keys work while tree mode is active. `gt`/`gT` and `<Space>` keys need the editor.
+`C-A-…` keys work anywhere except text fields and dialogs, so they also work on image and other non-text tabs. `C-1` works in text fields too. Tree-mode and outline-mode keys work while that mode is active, and PDF keys while the PDF has focus. `gt`/`gT` and `<Space>` keys need the editor.
 `C-A-x` means `Ctrl+Alt+x`. `<Space>` keys work in vim Normal mode only.
 
 ### Tabs
@@ -28,8 +28,9 @@ Vim-style keyboard navigation for [Overleaf](https://www.overleaf.com): switch b
 | `C-A-1` … `C-A-8` | Go to tab 1–8 |
 | `C-A-9` | Go to the last tab |
 | `gt` / `gT` | Next / previous tab (wraps around). Normal mode. |
-| `C-A-w` | Close tab |
-| `C-A-o` | Close other tabs |
+| `C-A-S-h` / `C-A-S-l` | Move the active tab one place left / right (stops at the ends) |
+| `<Space>ww` | Close tab |
+| `<Space>wo` | Close other tabs |
 | `C-1` | Put focus back in the editor, from the file tree or anywhere else |
 
 Each tab number has its own key: `C-A-1`, `C-A-2`, `C-A-3`, `C-A-4`, `C-A-5`, `C-A-6`, `C-A-7`, `C-A-8`.
@@ -48,6 +49,45 @@ Each tab number has its own key: `C-A-1`, `C-A-2`, `C-A-3`, `C-A-4`, `C-A-5`, `C
 | `Escape`, `C-1` | Leave tree mode without opening anything |
 
 Clicking outside the file tree also leaves tree mode.
+
+### File outline (outline mode)
+
+Only for `.tex` files. Opens the outline if it is closed.
+
+| Key | Action |
+|---|---|
+| `C-A-o` | Enter outline mode, starting on the current heading. Press again to leave. |
+| `j` / `k` | Down / up (stops at the ends) |
+| `gg` / `G` | Top / bottom |
+| `C-d` / `C-u` | Half a page down / up |
+| `l` | Expand a heading, or move to its first child |
+| `h` | Collapse a heading, or move to its parent |
+| `Enter` | Jump the editor to the heading and return to it |
+| `Escape`, `C-1` | Leave outline mode without jumping |
+
+Clicking outside the outline also leaves outline mode. Other keys (`C-A-h`, `C-A-e` …) still work.
+
+### PDF
+
+| Key | Action |
+|---|---|
+| `<Space>vr` | Focus the PDF (split view). Clicking the PDF does the same. |
+| `<Space>vl` | Put focus back in the editor, from the editor or the PDF |
+| `j` / `k` | Scroll down / up |
+| `h` / `l` | Scroll left / right (when zoomed in) |
+| `C-d` / `C-u` | Half a page down / up |
+| `C-f` / `C-b` | A page down / up |
+| `gg` / `G` | Top / bottom |
+| `Escape`, `C-1` | Back to the editor |
+
+In the separate PDF tab ("PDF in different tab") the scroll keys work without clicking first. `C-A-…` keys still work from the PDF.
+
+### Divider
+
+| Key | Action |
+|---|---|
+| `C-A-BracketLeft` (`Ctrl+Alt+[`) | Make the editor narrower (split view only) |
+| `C-A-BracketRight` (`Ctrl+Alt+]`) | Make the editor wider |
 
 ### Overleaf commands
 

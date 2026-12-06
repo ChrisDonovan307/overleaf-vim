@@ -35,3 +35,9 @@ test('target equal to current is null', () => {
   assert.equal(tabTarget(3, 2, { last: true }), null)
   assert.equal(tabTarget(1, 0, { step: 1, wrap: true }), null)
 })
+
+test('tab moves find no neighbor at the ends', () => {
+  assert.equal(tabTarget(3, 0, { step: -1 }), null)
+  assert.equal(tabTarget(3, 2, { step: 1 }), null)
+  assert.equal(tabTarget(1, 0, { step: 1 }), null)
+})
