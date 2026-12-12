@@ -11,6 +11,7 @@ The steps are:
 | 04 | `04-palette-commands.md`: Palette commands | 01 |
 | 05 | `05-fixes.md`: fixes from first live use | 01–04 |
 | 06 | `06-outline-pdf.md`: Outline mode, PDF keys, Divider, tab moves | 05 |
+| 07 | `07-review.md`: review keys, rail fix for Tree/Outline mode, `<Space>vz` | 06 |
 
 Steps 02–04 are independent features, but they all edit `overleaf-vim.user.js`. Run them one after another (in any order), not in parallel.
 
@@ -45,6 +46,8 @@ Overleaf with vim keybindings has no keyboard way to switch files, move through 
 | `C-A-o` | `outline.enter` |
 | `C-A-BracketLeft` / `C-A-BracketRight` | `divider.left` / `divider.right`: Editor narrower / wider (`Ctrl+Alt+[` / `]`; `keyName` reads `code`) |
 | `C-A-v` | `palette.pdfTab` |
+| `C-A-j` | `review.enter`: open the review panel in the rail (never closes it) |
+| `C-A-a` / `C-A-r` | `review.accept` / `review.reject`: click the selection's review tooltip button; Overleaf's confirm dialog stays for the user |
 | `C-1` | `editor.focus`: put focus back in the Editor |
 | `C-2` | `pdf.enter`: focus the PDF viewer |
 
@@ -60,7 +63,7 @@ Overleaf with vim keybindings has no keyboard way to switch files, move through 
 | `<Space>ve` | `palette.editorOnly` | `View: Editor only` |
 | `<Space>vp` | `palette.pdfOnly` | `View: PDF only` |
 | `<Space>vt` | `palette.pdfTab` | `View: PDF in different tab` |
-| `<Space>vf` | `palette.focusMode` | `View: Toggle focus mode` |
+| `<Space>vf`, `<Space>vz` | `palette.focusMode` | `View: Toggle focus mode` |
 | `<Space>vP` | `palette.presentation` | `Presentation mode` |
 | `<Space>,` | `palette.settings` | `Open settings` |
 | `<Space>wc` | `palette.wordCount` | `Word count` |
@@ -94,6 +97,7 @@ Overleaf with vim keybindings has no keyboard way to switch files, move through 
 | `Enter` | `tree.activate`: on a file, open it and return to the Editor; on a folder, toggle it |
 | `Escape`, `C-A-e`, `C-1` | `tree.exit`: back to the Editor, open nothing |
 | `C-2` | `pdf.enter` |
+| `C-A-j` | `review.enter` |
 
 Clicking outside the File tree also exits Tree mode.
 

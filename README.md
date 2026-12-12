@@ -39,7 +39,7 @@ Each tab number has its own key: `C-A-1`, `C-A-2`, `C-A-3`, `C-A-4`, `C-A-5`, `C
 
 | Key | Action |
 |---|---|
-| `C-A-e` | Enter tree mode, starting on the open file. Press again to leave. |
+| `C-A-e` | Enter tree mode, starting on the open file. Switches the sidebar back to the file tree if another panel (e.g. review) is open. Press again to leave. |
 | `j` / `k` | Down / up (stops at the ends) |
 | `gg` / `G` | Top / bottom |
 | `C-d` / `C-u` | Half a page down / up |
@@ -84,6 +84,14 @@ In the separate PDF tab ("PDF in different tab") the scroll keys work without cl
 
 To search the PDF, use Firefox's `F3` (or `Ctrl+G`). `Ctrl+F` doesn't open Firefox's find bar while the PDF has focus, because it's bound to page down. Firefox only finds text on pages near the ones on screen.
 
+### Review
+
+| Key | Action |
+|---|---|
+| `C-A-j` | Open the review panel in the sidebar (unlike Overleaf's `Ctrl+J`, it never closes it). Also works from tree mode. |
+| `C-A-a` | Accept the tracked changes in the selection (e.g. vim Visual mode). Overleaf asks you to confirm. |
+| `C-A-r` | Reject the tracked changes in the selection. Overleaf asks you to confirm. |
+
 ### Divider
 
 | Key | Action |
@@ -104,7 +112,7 @@ Each key runs the named command in Overleaf's command palette.
 | `<Space>ve` | View: Editor only |
 | `<Space>vp` | View: PDF only |
 | `<Space>vt`, `C-A-v` | View: PDF in different tab |
-| `<Space>vf` | View: Toggle focus mode |
+| `<Space>vf`, `<Space>vz` | View: Toggle focus mode |
 | `<Space>vP` | Presentation mode |
 | `<Space>,` | Open settings |
 | `<Space>wc` | Word count |

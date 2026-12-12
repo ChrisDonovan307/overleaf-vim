@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        overleaf-vim
 // @namespace   overleaf-vim
-// @version     0.3.1
+// @version     0.4.0
 // @description Vim-style keyboard navigation for Overleaf
 // @match       https://www.overleaf.com/project/*
 // @run-at      document-start
@@ -31,13 +31,14 @@ const KEYMAP = {
     'C-A-BracketLeft': 'divider.left', 'C-A-BracketRight': 'divider.right',
     'C-A-S-h': 'tab.moveLeft', 'C-A-S-l': 'tab.moveRight',
     'C-A-v': 'palette.pdfTab',
+    'C-A-j': 'review.enter', 'C-A-a': 'review.accept', 'C-A-r': 'review.reject',
     'C-1': 'editor.focus', 'C-2': 'pdf.enter',
   },
   normal: {
     gt: 'tab.nextWrap', gT: 'tab.prevWrap',
     '<Space>fn': 'palette.newFile', '<Space>fd': 'palette.newFolder', '<Space>fu': 'palette.uploadFile',
     '<Space>vs': 'palette.splitView', '<Space>ve': 'palette.editorOnly', '<Space>vp': 'palette.pdfOnly',
-    '<Space>vt': 'palette.pdfTab', '<Space>vf': 'palette.focusMode', '<Space>vP': 'palette.presentation',
+    '<Space>vt': 'palette.pdfTab', '<Space>vf': 'palette.focusMode', '<Space>vz': 'palette.focusMode', '<Space>vP': 'palette.presentation',
     '<Space>,': 'palette.settings', '<Space>wc': 'palette.wordCount', '<Space>hh': 'palette.history',
     '<Space>cr': 'palette.recompileFromScratch', '<Space>cx': 'palette.stopCompile',
     '<Space>jp': 'palette.syncToPdf', '<Space>jc': 'palette.syncToCode', '<Space>ac': 'palette.addComment',
@@ -52,7 +53,7 @@ const KEYMAP = {
     'C-d': 'tree.halfPageDown', 'C-u': 'tree.halfPageUp',
     l: 'tree.right', h: 'tree.left', Enter: 'tree.activate',
     Escape: 'tree.exit', 'C-A-e': 'tree.exit', 'C-1': 'tree.exit',
-    'C-2': 'pdf.enter',
+    'C-2': 'pdf.enter', 'C-A-j': 'review.enter',
   },
   outline: {
     j: 'outline.down', k: 'outline.up', gg: 'outline.top', G: 'outline.bottom',
@@ -319,14 +320,34 @@ if (typeof window !== 'undefined') {
     [name + '.right']: withCursor(name, treeRight),
     [name + '.left']: withCursor(name, treeLeft),
   })
+  // The rail shows one panel at a time (Ctrl+J swaps the File tree for the review panel).
+  // Clicking the tab that is already open closes it, so click only a closed one.
+  const openRail = key => {
+    const tab = document.querySelector(`.ide-rail-tab-link[data-rr-ui-event-key="${key}"]`)
+    if (tab && !tab.classList.contains('open-rail')) tab.click()
+  }
+  const reviewSelection = label => async () => {
+    const button = await waitFor(() => document.querySelector(`.review-tooltip-menu button[aria-label="${label}"]`))
+    if (!button) return console.warn('overleaf-vim: no tracked changes in the selection')
+    button.click()
+    refocusAfterPalette()
+  }
   Object.assign(COMMANDS, {
-    'tree.enter': () => {
+    'tree.enter': async () => {
+      openRail('file-tree')
+      const els = await waitFor(() => { const els = LISTS.tree.rowEls(); return els[0]?.checkVisibility() && els })
       // shortcut: a file inside a collapsed folder isn't in the DOM and the tree gives no path to it, so fall back to row 0.
-      const els = LISTS.tree.rowEls()
-      focusRow('tree', els.find(el => el.classList.contains('selected')) || els[0])
+      if (els) focusRow('tree', els.find(el => el.classList.contains('selected')) || els[0])
     },
     'tree.activate': withCursor('tree', treeActivate),
+    'review.enter': () => {
+      if (mode !== 'editor') toEditor()
+      openRail('review-panel')
+    },
+    'review.accept': reviewSelection('Accept selected changes'),
+    'review.reject': reviewSelection('Reject selected changes'),
     'outline.enter': async () => {
+      openRail('file-tree')
       if (document.querySelector('.outline-pane-disabled')) return console.warn('overleaf-vim: the file outline is only available for .tex files')
       if (!document.querySelector('.outline-body')) document.querySelector('.outline-header button')?.click()
       const els = await waitFor(() => { const els = LISTS.outline.rowEls(); return els.length && els })
