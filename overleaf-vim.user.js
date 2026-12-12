@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        overleaf-vim
 // @namespace   overleaf-vim
-// @version     0.4.0
+// @version     0.4.1
 // @description Vim-style keyboard navigation for Overleaf
 // @match       https://www.overleaf.com/project/*
 // @run-at      document-start
@@ -326,9 +326,19 @@ if (typeof window !== 'undefined') {
     const tab = document.querySelector(`.ide-rail-tab-link[data-rr-ui-event-key="${key}"]`)
     if (tab && !tab.classList.contains('open-rail')) tab.click()
   }
+  // Shift+F10 opens the Editor's right-click menu at the selection; it lists accept/reject only over tracked changes.
+  const CONTEXT_MENU = '.editor-context-menu-container'
   const reviewSelection = label => async () => {
-    const button = await waitFor(() => document.querySelector(`.review-tooltip-menu button[aria-label="${label}"]`))
-    if (!button) return console.warn('overleaf-vim: no tracked changes in the selection')
+    const content = editorContent()
+    if (!content) return
+    content.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10', code: 'F10', shiftKey: true, bubbles: true, cancelable: true }))
+    const menu = await waitFor(() => document.querySelector(CONTEXT_MENU))
+    if (!menu) return console.warn('overleaf-vim: the editor context menu did not open')
+    const button = [...menu.querySelectorAll('button')].find(b => b.textContent.trim() === label)
+    if (!button) {
+      menu.querySelector('.dropdown-menu')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      return console.warn('overleaf-vim: no tracked changes in the selection')
+    }
     button.click()
     refocusAfterPalette()
   }

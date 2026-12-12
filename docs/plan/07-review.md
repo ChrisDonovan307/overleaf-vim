@@ -19,11 +19,12 @@ Space-based visual-mode keys (`<Space>ra`) were rejected: they need the visual `
 - Clicking the selected, open tab closes the rail panel.
 - `Ctrl+J` fires `ui.toggle-review-panel`, which toggles `review-panel`.
 
-**Review tooltip** (`review-panel/components/review-tooltip-menu.tsx`):
-- Rendered in a CodeMirror tooltip while the selection is non-empty, after a 120 ms delay: `.review-tooltip-menu`.
-- With write permission and tracked changes inside the selection, it has `button[aria-label="Accept selected changes"]` and `button[aria-label="Reject selected changes"]` (English locale).
-- Each opens a generic confirm modal ("Accept N selected changes?").
-- The file is marked "TODO remove when `writefull-toolbar-migration` fully rolled out", so it may be replaced.
+**Editor context menu** (`source-editor/extensions/context-menu.ts`, `hooks/use-context-menu-items.tsx`):
+- Right-click, or `Shift+F10` (a CodeMirror keymap entry), opens it at the selection and keeps the selection. ✅ `Shift+F10` works in Visual mode, and the menu is `.editor-context-menu-container`.
+- With write permission and tracked changes inside the selection, it lists the items "Accept selected changes" and "Reject selected changes" (English locale). Each opens a confirm modal ("Accept N selected changes?").
+- `Escape` on its `.dropdown-menu` closes it.
+
+The older review tooltip (`.review-tooltip-menu`, `review-panel/components/review-tooltip-menu.tsx`) is gone on live Overleaf. Version 0.4.0 used it, so `C-A-a`/`C-A-r` did nothing.
 
 ## Manual checklist
 
@@ -41,7 +42,9 @@ Space-based visual-mode keys (`<Space>ra`) were rejected: they need the visual `
 
 - Keymap test updated first (red), then `KEYMAP`, README and 00 (green). `@version` is now 0.4.0.
 - `openRail(key)` clicks the rail tab only if it lacks `.open-rail`. `tree.enter` and `outline.enter` call it, and `tree.enter` now waits (`waitFor`) for a visible first row.
-- `review.accept` / `review.reject` wait up to 1 s for the tooltip button, click it, then reuse `refocusAfterPalette` so focus returns to the Editor once the dialog closes.
+- `review.accept` / `review.reject` (0.4.1) send a synthetic `Shift+F10` keydown to the visible `.cm-content` and wait up to 1 s for the context menu. They click the item whose text is exactly the label, then reuse `refocusAfterPalette` so focus returns to the Editor once the dialog closes. If the item is missing, they send `Escape` to the menu and warn.
 - Labels are matched in English only.
 
-**Open risks:** whether live Overleaf still uses `.review-tooltip-menu` (Writefull toolbar), and whether the rail tab really carries `data-rr-ui-event-key`.
+**Open risks:**
+- Whether CodeMirror acts on a synthetic `Shift+F10` (a real one works). If it doesn't, dispatch a `contextmenu` MouseEvent at a point inside the selection instead.
+- Whether the rail tab really carries `data-rr-ui-event-key`.
