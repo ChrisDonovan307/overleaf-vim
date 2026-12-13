@@ -22,3 +22,12 @@ test('pdfScroll clamps at both ends', () => {
   assert.equal(pdfScroll('halfDown', at(1500)), 1600)
   assert.equal(pdfScroll('down', { scrollTop: 0, clientHeight: 400, scrollHeight: 300, step: 60 }), 0)
 })
+
+const { seqKey } = require('../overleaf-vim.user.js')
+
+test('zi and zo zoom the PDF', () => {
+  assert.deepEqual(seqKey('pdf', '', 'z'), { pending: 'z' })
+  assert.deepEqual(seqKey('pdf', 'z', 'i'), { name: 'pdf.zoomIn', pending: '' })
+  assert.deepEqual(seqKey('pdf', 'z', 'o'), { name: 'pdf.zoomOut', pending: '' })
+  assert.deepEqual(seqKey('pdf', '', '+'), { name: 'pdf.zoomIn', pending: '' })
+})

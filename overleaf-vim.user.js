@@ -1,13 +1,18 @@
 // ==UserScript==
 // @name        overleaf-vim
 // @namespace   overleaf-vim
-// @version     0.4.1
+// @version     0.5.0
 // @description Vim-style keyboard navigation for Overleaf
 // @match       https://www.overleaf.com/project/*
 // @run-at      document-start
 // @inject-into auto
 // @grant       none
 // ==/UserScript==
+
+// Your vim mappings, in vimrc syntax. Only the map family is read: (n|v|i)(nore)map lhs rhs.
+const VIMRC = `
+imap kj <Esc>
+`
 
 function keyName(e) {
   if (e.metaKey) return null
@@ -54,17 +59,23 @@ const KEYMAP = {
     l: 'tree.right', h: 'tree.left', Enter: 'tree.activate',
     Escape: 'tree.exit', 'C-A-e': 'tree.exit', 'C-1': 'tree.exit',
     'C-2': 'pdf.enter', 'C-A-j': 'review.enter',
+    'C-A-S-j': 'sidebar.splitDown', 'C-A-S-k': 'sidebar.splitUp',
+    'C-A-BracketLeft': 'sidebar.narrower', 'C-A-BracketRight': 'sidebar.wider',
   },
   outline: {
     j: 'outline.down', k: 'outline.up', gg: 'outline.top', G: 'outline.bottom',
     'C-d': 'outline.halfPageDown', 'C-u': 'outline.halfPageUp',
     l: 'outline.right', h: 'outline.left', Enter: 'outline.activate',
     Escape: 'outline.exit', 'C-A-o': 'outline.exit', 'C-1': 'outline.exit',
+    'C-A-S-j': 'sidebar.splitDown', 'C-A-S-k': 'sidebar.splitUp',
+    'C-A-BracketLeft': 'sidebar.narrower', 'C-A-BracketRight': 'sidebar.wider',
   },
   pdf: {
     j: 'pdf.down', k: 'pdf.up', h: 'pdf.left', l: 'pdf.right',
     'C-d': 'pdf.halfPageDown', 'C-u': 'pdf.halfPageUp', 'C-f': 'pdf.pageDown', 'C-b': 'pdf.pageUp',
     gg: 'pdf.top', G: 'pdf.bottom',
+    '+': 'pdf.zoomIn', zi: 'pdf.zoomIn', 'C-=': 'pdf.zoomIn', 'C-+': 'pdf.zoomIn',
+    '-': 'pdf.zoomOut', zo: 'pdf.zoomOut', 'C--': 'pdf.zoomOut',
     '<Space>vl': 'pdf.exit', Escape: 'pdf.exit', 'C-1': 'pdf.exit',
   },
 }
@@ -168,6 +179,14 @@ function findExactRow(titles, label) {
 
 function paletteQuery(label) {
   return '>' + label
+}
+
+const VIMRC_CONTEXTS = { '': undefined, n: 'normal', v: 'visual', i: 'insert' }
+function parseVimrc(text) {
+  return text.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('"')).map(line => {
+    const m = line.match(/^([nvi]?)(nore)?map\s+(\S+)\s+(.+)$/)
+    return m ? { fn: m[2] ? 'noremap' : 'map', lhs: m[3], rhs: m[4], context: VIMRC_CONTEXTS[m[1]] } : { error: line }
+  })
 }
 
 function offscreen(r, width, height) {
@@ -394,14 +413,30 @@ if (typeof window !== 'undefined') {
     'pdf.halfPageDown': scrollPdf('halfDown'), 'pdf.halfPageUp': scrollPdf('halfUp'),
     'pdf.pageDown': scrollPdf('pageDown'), 'pdf.pageUp': scrollPdf('pageUp'),
     'pdf.top': scrollPdf('top'), 'pdf.bottom': scrollPdf('bottom'),
+    // Overleaf zooms on Ctrl+= / Ctrl+- in the viewer, so browser zoom (per site, so every Overleaf tab) never fires.
+    'pdf.zoomIn': () => pdfViewer()?.dispatchEvent(new KeyboardEvent('keydown', { key: '=', ctrlKey: true, bubbles: true })),
+    'pdf.zoomOut': () => pdfViewer()?.dispatchEvent(new KeyboardEvent('keydown', { key: '-', ctrlKey: true, bubbles: true })),
   })
+  // The PDF tab opens with focus outside the viewer, so focus it once it renders.
+  if (location.pathname.endsWith('/detached')) {
+    const end = Date.now() + 15000
+    const tick = () => {
+      const el = [...document.querySelectorAll(PDF)].find(el => el.checkVisibility())
+      if (el && !document.activeElement?.closest('input, textarea')) return el.focus({ preventScroll: true })
+      if (Date.now() < end) setTimeout(tick, 100)
+    }
+    tick()
+  }
 
-  // react-resizable-panels moves the Divider on arrow-key keydown on its handle.
-  const moveDivider = key => () => {
-    const handle = [...document.querySelectorAll('[data-panel-resize-handle-id]')].find(h => h.nextElementSibling?.id === 'ide-redesign-pdf-panel')
+  // react-resizable-panels moves a handle on arrow-key keydown. Pick the handle by the panel next to it.
+  const moveHandle = (nextTo, key) => () => {
+    const handle = [...document.querySelectorAll('[data-panel-resize-handle-id]')].find(nextTo)
     if (handle?.dataset.panelResizeHandleEnabled !== 'true') return
     handle.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
   }
+  const pdfDivider = h => h.nextElementSibling?.id === 'ide-redesign-pdf-panel'
+  const outlineSplit = h => h.nextElementSibling?.id === 'ide-redesign-file-outline'
+  const sidebarEdge = h => h.previousElementSibling?.id.startsWith('ide-redesign-sidebar-panel')
   // Overleaf reorders tabs only by drag and drop, so fake a drop on the neighbor.
   const moveTab = step => () => {
     const tabs = [...document.querySelectorAll('.editor-tabs-row [role=tab]')]
@@ -416,7 +451,9 @@ if (typeof window !== 'undefined') {
     }))
   }
   Object.assign(COMMANDS, {
-    'divider.left': moveDivider('ArrowLeft'), 'divider.right': moveDivider('ArrowRight'),
+    'divider.left': moveHandle(pdfDivider, 'ArrowLeft'), 'divider.right': moveHandle(pdfDivider, 'ArrowRight'),
+    'sidebar.splitDown': moveHandle(outlineSplit, 'ArrowDown'), 'sidebar.splitUp': moveHandle(outlineSplit, 'ArrowUp'),
+    'sidebar.narrower': moveHandle(sidebarEdge, 'ArrowLeft'), 'sidebar.wider': moveHandle(sidebarEdge, 'ArrowRight'),
     'tab.moveLeft': moveTab(-1), 'tab.moveRight': moveTab(1),
   })
 
@@ -492,6 +529,8 @@ if (typeof window !== 'undefined') {
 
   // One listener for every scope, so the C-A-e that enters Tree mode can't also exit it.
   window.addEventListener('keydown', e => {
+    // Skip our own synthetic keys (zoom, Divider, Palette), so pdf.zoomIn can't trigger itself.
+    if (!e.isTrusted) return
     let name
     const list = LISTS[mode]
     const scope = list && document.activeElement?.closest(`${list.root} ${list.row}`) ? mode : inPdf() ? 'pdf' : 'editor'
@@ -539,10 +578,14 @@ if (typeof window !== 'undefined') {
       Vim.defineAction(name, toPage(() => { COMMANDS[name]() }))
       Vim.mapCommand(keys, 'action', name, toPageObject({}), toPageObject({ context: 'normal' }))
     }
+    for (const m of parseVimrc(VIMRC)) {
+      if (m.error) console.warn('overleaf-vim: VIMRC line ignored:', m.error)
+      else Vim[m.fn](m.lhs, m.rhs, m.context)
+    }
   })
   window.dispatchEvent(new Event('editor:extension-loaded'))
 
   console.log('overleaf-vim loaded')
 }
 
-if (typeof module === 'object') module.exports = { keyName, KEYMAP, PALETTE, COMMAND_NAMES, dispatch, tabTarget, treeMove, treeRight, treeLeft, treeActivate, seqKey, pdfScroll, findExactRow, paletteQuery, offscreen }
+if (typeof module === 'object') module.exports = { keyName, KEYMAP, PALETTE, COMMAND_NAMES, dispatch, tabTarget, treeMove, treeRight, treeLeft, treeActivate, seqKey, pdfScroll, parseVimrc, VIMRC, findExactRow, paletteQuery, offscreen }

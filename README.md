@@ -47,6 +47,8 @@ Each tab number has its own key: `C-A-1`, `C-A-2`, `C-A-3`, `C-A-4`, `C-A-5`, `C
 | `h` | Collapse a folder, or move to the parent folder |
 | `Enter` | Open the file and return to the editor, or toggle a folder |
 | `Escape`, `C-1` | Leave tree mode without opening anything |
+| `C-A-S-j` / `C-A-S-k` | Move the split between the file tree and the outline down / up |
+| `C-A-BracketLeft` / `C-A-BracketRight` | Make the sidebar narrower / wider (`Ctrl+Alt+[` / `]`) |
 
 Clicking outside the file tree also leaves tree mode.
 
@@ -65,6 +67,8 @@ Only for `.tex` files. Opens the outline if it is closed.
 | `Enter` | Jump the editor to the heading and return to it |
 | `Escape`, `C-1` | Leave outline mode without jumping |
 
+The sidebar keys (`C-A-S-j`, `C-A-S-k`, `Ctrl+Alt+[` / `]`) work here as in tree mode.
+
 Clicking outside the outline also leaves outline mode. Other keys (`C-A-h`, `C-A-e` …) still work.
 
 ### PDF
@@ -78,9 +82,13 @@ Clicking outside the outline also leaves outline mode. Other keys (`C-A-h`, `C-A
 | `C-d` / `C-u` | Half a page down / up |
 | `C-f` / `C-b` | A page down / up |
 | `gg` / `G` | Top / bottom |
+| `+`, `zi`, `C-=`, `C-+` | Zoom in |
+| `-`, `zo`, `C--` | Zoom out |
 | `Escape`, `C-1` | Back to the editor |
 
-In the separate PDF tab ("PDF in different tab") the scroll keys work without clicking first. `C-A-…` keys still work from the PDF.
+Zoom keys zoom only the PDF, never the browser page (Firefox zooms per site, so that would zoom the editor tab too).
+
+In the separate PDF tab ("PDF in different tab") the PDF gets focus when it loads, so the keys work without clicking first; `C-2` focuses it again. `C-A-…` keys still work from the PDF.
 
 To search the PDF, use Firefox's `F3` (or `Ctrl+G`). `Ctrl+F` doesn't open Firefox's find bar while the PDF has focus, because it's bound to page down. Firefox only finds text on pages near the ones on screen.
 
@@ -98,6 +106,12 @@ To search the PDF, use Firefox's `F3` (or `Ctrl+G`). `Ctrl+F` doesn't open Firef
 |---|---|
 | `C-A-BracketLeft` (`Ctrl+Alt+[`) | Make the editor narrower (split view only) |
 | `C-A-BracketRight` (`Ctrl+Alt+]`) | Make the editor wider |
+
+The same keys resize the sidebar in tree and outline mode.
+
+### Your vim mappings
+
+Edit the `VIMRC` string at the top of `overleaf-vim.user.js`. It reads vimrc map lines only (`map`, `noremap`, and their `n`/`v`/`i` forms); other lines are ignored with a console warning. Default: `imap kj <Esc>`. Re-apply your edits when you update the script.
 
 ### Overleaf commands
 

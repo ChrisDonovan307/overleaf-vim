@@ -12,6 +12,7 @@ The steps are:
 | 05 | `05-fixes.md`: fixes from first live use | 01–04 |
 | 06 | `06-outline-pdf.md`: Outline mode, PDF keys, Divider, tab moves | 05 |
 | 07 | `07-review.md`: review keys, rail fix for Tree/Outline mode, `<Space>vz` | 06 |
+| 08 | `08-zoom-sidebar-vimrc.md`: PDF zoom and focus, sidebar resizing, `VIMRC` | 07 |
 
 Steps 02–04 are independent features, but they all edit `overleaf-vim.user.js`. Run them one after another (in any order), not in parallel.
 
@@ -98,6 +99,8 @@ Overleaf with vim keybindings has no keyboard way to switch files, move through 
 | `Escape`, `C-A-e`, `C-1` | `tree.exit`: back to the Editor, open nothing |
 | `C-2` | `pdf.enter` |
 | `C-A-j` | `review.enter` |
+| `C-A-S-j` / `C-A-S-k` | `sidebar.splitDown` / `sidebar.splitUp`: move the File tree/outline split |
+| `C-A-BracketLeft` / `C-A-BracketRight` | `sidebar.narrower` / `sidebar.wider`: resize the rail panel |
 
 Clicking outside the File tree also exits Tree mode.
 
@@ -112,6 +115,7 @@ Clicking outside the File tree also exits Tree mode.
 | `h` | `outline.left`: collapse an expanded heading, else move to its parent |
 | `Enter` | `outline.activate`: jump the Editor to the heading and return to the Editor (never toggles) |
 | `Escape`, `C-A-o`, `C-1` | `outline.exit` |
+| `C-A-S-j` / `C-A-S-k`, `C-A-BracketLeft` / `C-A-BracketRight` | same as in `tree` |
 
 `pdf` scope: focus inside `.pdfjs-viewer-inner`, or the PDF tab (`/detached`) with focus lost. Never in text fields. Unbound keys fall through to `editor`.
 
@@ -121,6 +125,7 @@ Clicking outside the File tree also exits Tree mode.
 | `C-d` / `C-u` | `pdf.halfPageDown` / `pdf.halfPageUp` |
 | `C-f` / `C-b` | `pdf.pageDown` / `pdf.pageUp` |
 | `gg` / `G` | `pdf.top` / `pdf.bottom` |
+| `+`, `zi`, `C-=`, `C-+` / `-`, `zo`, `C--` | `pdf.zoomIn` / `pdf.zoomOut`: send Overleaf's own `Ctrl+=` / `Ctrl+-` to the viewer, so browser zoom never fires |
 | `<Space>vl`, `Escape`, `C-1` | `pdf.exit`: focus the Editor (nothing in the PDF tab) |
 
 ## Facts about Overleaf (from the open-source code at `github.com/overleaf/overleaf`, `services/web/frontend/js/features/`)
