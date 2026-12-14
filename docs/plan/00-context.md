@@ -47,7 +47,7 @@ Overleaf with vim keybindings has no keyboard way to switch files, move through 
 | `C-A-o` | `outline.enter` |
 | `C-A-BracketLeft` / `C-A-BracketRight` | `divider.left` / `divider.right`: Editor narrower / wider (`Ctrl+Alt+[` / `]`; `keyName` reads `code`) |
 | `C-A-v` | `palette.pdfTab` |
-| `C-A-j` | `review.enter`: open the review panel in the rail (never closes it) |
+| `C-A-j` | `review.enter`: open or close the review panel in the rail, like `Ctrl+J` |
 | `C-A-a` / `C-A-r` | `review.accept` / `review.reject`: click the selection's review tooltip button; Overleaf's confirm dialog stays for the user |
 | `C-1` | `editor.focus`: put focus back in the Editor |
 | `C-2` | `pdf.enter`: focus the PDF viewer |

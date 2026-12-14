@@ -18,6 +18,29 @@ imap kj <Esc>
 // Example: { editor: { 'C-A-h': null, 'C-A-p': 'tab.prev' }, normal: { '<Space>ff': 'palette.newFile' } }
 const KEYS = {}
 
+// Gruvbox for Overleaf's UI colors; light and dark themes read opposite ends of each scale. Set to '' for Overleaf's own.
+// Overleaf's accent (selection, active tabs, Recompile) is its green scale; it's gruvbox aqua here.
+const COLORS = `:root {
+  --white: #f9f5d7 !important;
+  --neutral-05: #f2e5bc !important; --neutral-10: #ebdbb2 !important; --neutral-20: #d5c4a1 !important;
+  --neutral-30: #bdae93 !important; --neutral-40: #a89984 !important; --neutral-50: #928374 !important;
+  --neutral-60: #7c6f64 !important; --neutral-70: #504945 !important; --neutral-80: #3c3836 !important;
+  --neutral-85: #282828 !important; --neutral-90: #1d2021 !important;
+  --blue-10: #dee0be !important; --blue-20: #b2c7af !important; --blue-30: #a7bca6 !important; --blue-40: #83a598 !important;
+  --blue-50: #076678 !important; --blue-60: #0e5a68 !important; --blue-70: #13505c !important;
+  --green-10: #e5e3ba !important; --green-15: #d6d9b1 !important; --green-20: #c4cea6 !important; --green-30: #afcf93 !important;
+  --green-40: #8ec07c !important; --green-50: #427b58 !important; --green-60: #3d6a4e !important; --green-65: #3b644b !important;
+  --green-70: #395e47 !important;
+  --red-10: #f0d4b0 !important; --red-20: #dfa98d !important; --red-30: #fb7b60 !important; --red-40: #fb4934 !important;
+  --red-50: #9d0006 !important; --red-60: #86080d !important; --red-70: #740e12 !important;
+  --yellow-10: #f3e2b2 !important; --yellow-20: #e6cc91 !important; --yellow-30: #facd5d !important; --yellow-40: #fabd2f !important;
+  --yellow-50: #b57614 !important; --yellow-60: #996618 !important; --yellow-70: #845b1b !important;
+  --content-primary-dark: #f2e8cd !important;
+}
+.pdf:not(.pdf-dark-mode) .canvasWrapper { background: #f8f0da; }
+.pdf:not(.pdf-dark-mode) .canvasWrapper > canvas { mix-blend-mode: multiply; }
+.toolbar-ol-logo { background: var(--redesign-toolbar-home-link-color) !important; mask: var(--redesign-toolbar-logo-url) center / contain no-repeat; }`
+
 function keyName(e) {
   if (e.metaKey) return null
   if (e.ctrlKey && e.altKey) {
@@ -319,9 +342,13 @@ if (typeof window !== 'undefined') {
     mode = name
     ;(el.firstElementChild ?? el).scrollIntoView({ block: 'nearest' })
   }
+  // Focus mode hides the sidebar panel; this class shows it while a list mode needs it.
+  const SIDEBAR = '[id^=ide-redesign-sidebar-panel-]'
+  const peekSidebar = on => document.body.classList.toggle('overleaf-vim-peek', on)
   const toEditor = () => {
     mode = 'editor'
     pending = ''
+    peekSidebar(false)
     editorContent()?.focus()
   }
   const pageSize = (name, els) => {
@@ -399,21 +426,24 @@ if (typeof window !== 'undefined') {
   }
   Object.assign(COMMANDS, {
     'tree.enter': async () => {
+      peekSidebar(true)
       openRail('file-tree')
       const els = await waitFor(() => { const els = LISTS.tree.rowEls(); return els[0]?.checkVisibility() && els })
       // shortcut: a file inside a collapsed folder isn't in the DOM and the tree gives no path to it, so fall back to row 0.
       if (els) focusRow('tree', els.find(el => el.classList.contains('selected')) || els[0])
     },
     'tree.activate': withCursor('tree', treeActivate),
+    // Overleaf's own Ctrl+J event: opens the review panel, or collapses it if it's open.
     'review.enter': () => {
       if (mode !== 'editor') toEditor()
-      openRail('review-panel')
+      window.dispatchEvent(new Event('ui.toggle-review-panel'))
     },
     'review.accept': reviewSelection('Accept selected changes'),
     'review.reject': reviewSelection('Reject selected changes'),
     'outline.enter': async () => {
+      peekSidebar(true)
       openRail('file-tree')
-      if (document.querySelector('.outline-pane-disabled')) return console.warn('overleaf-vim: the file outline is only available for .tex files')
+      if (document.querySelector('.outline-pane-disabled')) return peekSidebar(false), console.warn('overleaf-vim: the file outline is only available for .tex files')
       if (!document.querySelector('.outline-body')) document.querySelector('.outline-header button')?.click()
       const els = await waitFor(() => { const els = LISTS.outline.rowEls(); return els.length && els })
       if (els) focusRow('outline', els.find(el => el.getAttribute('aria-current') === 'true') || els[0])
@@ -547,7 +577,8 @@ if (typeof window !== 'undefined') {
   for (const name of Object.keys(PALETTE)) COMMANDS[name] = () => runPalette(PALETTE[name])
 
   const STYLE = document.createElement('style')
-  STYLE.textContent = `${TREE} li[role=treeitem]:focus > .entity, .outline-item:focus > .outline-item-row { outline: 2px solid; }`
+  STYLE.textContent = `${TREE} li[role=treeitem]:focus > .entity, .outline-item:focus > .outline-item-row { outline: 2px solid; }
+.overleaf-vim-peek ${SIDEBAR}.hidden { display: block !important; }\n${COLORS}`
   document.documentElement.append(STYLE)
 
   document.addEventListener('focusout', e => {
@@ -556,6 +587,8 @@ if (typeof window !== 'undefined') {
     if (root && e.target.closest?.(root) && !e.relatedTarget?.closest?.(root)) {
       mode = 'editor'
       pending = ''
+      // Tree to outline stays inside the sidebar, so keep it shown.
+      if (!e.relatedTarget?.closest?.(SIDEBAR)) peekSidebar(false)
     }
   }, true)
 

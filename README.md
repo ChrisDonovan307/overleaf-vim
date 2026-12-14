@@ -109,7 +109,7 @@ Normal mode. Each key opens that sidebar panel; search and chat also focus their
 
 | Key | Action |
 |---|---|
-| `C-A-j` | Open the review panel in the sidebar (unlike Overleaf's `Ctrl+J`, it never closes it). Also works from tree mode. |
+| `C-A-j` | Open or close the review panel in the sidebar, like Overleaf's `Ctrl+J`. Also works from tree mode. |
 | `C-A-a` | Accept the tracked changes in the selection (e.g. vim Visual mode). Overleaf asks you to confirm. |
 | `C-A-r` | Reject the tracked changes in the selection. Overleaf asks you to confirm. |
 
@@ -138,6 +138,10 @@ const KEYS = {
 ```
 
 Command names are the ones in `KEYMAP` and `PALETTE` in the script. Keys use the names in the tables above: `C-` is Ctrl, `A-` is Alt, `S-` is Shift. Ctrl+Alt keys use the physical key name (`C-A-BracketLeft`), and `<Space>` starts a sequence. Multi-key sequences must be `<Space>` or lowercase letters until the last key (`<Space>vP` and `gT` work, but `<Space>Fx` doesn't). Unknown scopes and commands are ignored with a console warning. Re-apply your edits when you update the script.
+
+### Colors
+
+The script recolors Overleaf's UI (menus, toolbar, file tree, dialogs) in gruvbox, in both the light and dark overall themes. It sets Overleaf's palette variables (`--neutral-*`, `--blue-*`, `--green-*`, `--red-*`, `--yellow-*`) in the `COLORS` string at the top of `overleaf-vim.user.js`. Overleaf's green accent (the selected file, active tabs, Recompile) becomes gruvbox aqua, and the Overleaf logo takes the toolbar's text color. In the dark theme, UI and editor text is a lighter beige. PDF pages get a light beige tint (except in Overleaf's PDF dark mode). Edit it to change colors, or set it to `''` to keep Overleaf's own. Pick the editor's syntax colors with Overleaf's editor theme setting.
 
 ### Overleaf commands
 
