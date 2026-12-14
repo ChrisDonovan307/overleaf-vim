@@ -56,13 +56,15 @@ const EXPECTED = {
     '<Space>if': 'palette.figure',
     '<Space>ww': 'palette.closeTab', '<Space>wo': 'palette.closeOtherTabs',
     '<Space>vr': 'pdf.enter', '<Space>vl': 'editor.focus',
+    '<Space>se': 'tree.enter', '<Space>sf': 'rail.search', '<Space>si': 'rail.integrations',
+    '<Space>sr': 'review.enter', '<Space>sc': 'rail.chat',
   },
   tree: {
     j: 'tree.down', k: 'tree.up', gg: 'tree.top', G: 'tree.bottom',
     'C-d': 'tree.halfPageDown', 'C-u': 'tree.halfPageUp',
     l: 'tree.right', h: 'tree.left', Enter: 'tree.activate',
-    Escape: 'tree.exit', 'C-A-e': 'tree.exit', 'C-1': 'tree.exit',
-    'C-2': 'pdf.enter', 'C-A-j': 'review.enter',
+    Escape: 'tree.exit', 'C-A-e': 'sidebar.close', 'C-1': 'tree.exit',
+    'C-2': 'pdf.enter', 'C-A-j': 'review.enter', 'C-A-o': 'outline.enter',
     'C-A-S-j': 'sidebar.splitDown', 'C-A-S-k': 'sidebar.splitUp',
     'C-A-BracketLeft': 'sidebar.narrower', 'C-A-BracketRight': 'sidebar.wider',
   },
@@ -70,7 +72,7 @@ const EXPECTED = {
     j: 'outline.down', k: 'outline.up', gg: 'outline.top', G: 'outline.bottom',
     'C-d': 'outline.halfPageDown', 'C-u': 'outline.halfPageUp',
     l: 'outline.right', h: 'outline.left', Enter: 'outline.activate',
-    Escape: 'outline.exit', 'C-A-o': 'outline.exit', 'C-1': 'outline.exit',
+    Escape: 'outline.exit', 'C-A-o': 'sidebar.close', 'C-1': 'outline.exit',
     'C-A-S-j': 'sidebar.splitDown', 'C-A-S-k': 'sidebar.splitUp',
     'C-A-BracketLeft': 'sidebar.narrower', 'C-A-BracketRight': 'sidebar.wider',
   },
@@ -78,7 +80,7 @@ const EXPECTED = {
     j: 'pdf.down', k: 'pdf.up', h: 'pdf.left', l: 'pdf.right',
     'C-d': 'pdf.halfPageDown', 'C-u': 'pdf.halfPageUp', 'C-f': 'pdf.pageDown', 'C-b': 'pdf.pageUp',
     gg: 'pdf.top', G: 'pdf.bottom',
-    '+': 'pdf.zoomIn', zi: 'pdf.zoomIn', 'C-=': 'pdf.zoomIn', 'C-+': 'pdf.zoomIn',
+    '=': 'pdf.zoomIn', zi: 'pdf.zoomIn', 'C-=': 'pdf.zoomIn', 'C-+': 'pdf.zoomIn',
     '-': 'pdf.zoomOut', zo: 'pdf.zoomOut', 'C--': 'pdf.zoomOut',
     '<Space>vl': 'pdf.exit', Escape: 'pdf.exit', 'C-1': 'pdf.exit',
   },
@@ -133,7 +135,7 @@ test('README lists every Keymap key in backticks', () => {
 
 test('dispatch looks up the Command or returns undefined', () => {
   assert.equal(dispatch('editor', 'C-A-h'), 'tab.prev')
-  assert.equal(dispatch('tree', 'C-A-e'), 'tree.exit')
+  assert.equal(dispatch('tree', 'C-A-e'), 'sidebar.close')
   assert.equal(dispatch('editor', 'C-A-S-x'), undefined)
   assert.equal(dispatch('editor', 'toString'), undefined)
   assert.equal(dispatch('nope', 'j'), undefined)

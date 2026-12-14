@@ -29,5 +29,5 @@ test('zi and zo zoom the PDF', () => {
   assert.deepEqual(seqKey('pdf', '', 'z'), { pending: 'z' })
   assert.deepEqual(seqKey('pdf', 'z', 'i'), { name: 'pdf.zoomIn', pending: '' })
   assert.deepEqual(seqKey('pdf', 'z', 'o'), { name: 'pdf.zoomOut', pending: '' })
-  assert.deepEqual(seqKey('pdf', '', '+'), { name: 'pdf.zoomIn', pending: '' })
+  assert.deepEqual(seqKey('pdf', '', '='), { name: 'pdf.zoomIn', pending: '' })
 })

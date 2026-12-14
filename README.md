@@ -39,7 +39,8 @@ Each tab number has its own key: `C-A-1`, `C-A-2`, `C-A-3`, `C-A-4`, `C-A-5`, `C
 
 | Key | Action |
 |---|---|
-| `C-A-e` | Enter tree mode, starting on the open file. Switches the sidebar back to the file tree if another panel (e.g. review) is open. Press again to leave. |
+| `C-A-e` | Enter tree mode, starting on the open file. Opens the sidebar on the file tree if it is closed or shows another panel (e.g. review). Press again to close the sidebar and return to the editor. |
+| `C-A-o` | Switch to outline mode |
 | `j` / `k` | Down / up (stops at the ends) |
 | `gg` / `G` | Top / bottom |
 | `C-d` / `C-u` | Half a page down / up |
@@ -58,7 +59,7 @@ Only for `.tex` files. Opens the outline if it is closed.
 
 | Key | Action |
 |---|---|
-| `C-A-o` | Enter outline mode, starting on the current heading. Press again to leave. |
+| `C-A-o` | Enter outline mode, starting on the current heading. Press again to close the sidebar and return to the editor. |
 | `j` / `k` | Down / up (stops at the ends) |
 | `gg` / `G` | Top / bottom |
 | `C-d` / `C-u` | Half a page down / up |
@@ -82,7 +83,7 @@ Clicking outside the outline also leaves outline mode. Other keys (`C-A-h`, `C-A
 | `C-d` / `C-u` | Half a page down / up |
 | `C-f` / `C-b` | A page down / up |
 | `gg` / `G` | Top / bottom |
-| `+`, `zi`, `C-=`, `C-+` | Zoom in |
+| `=`, `zi`, `C-=`, `C-+` | Zoom in |
 | `-`, `zo`, `C--` | Zoom out |
 | `Escape`, `C-1` | Back to the editor |
 
@@ -91,6 +92,18 @@ Zoom keys zoom only the PDF, never the browser page (Firefox zooms per site, so 
 In the separate PDF tab ("PDF in different tab") the PDF gets focus when it loads, so the keys work without clicking first; `C-2` focuses it again. `C-A-…` keys still work from the PDF.
 
 To search the PDF, use Firefox's `F3` (or `Ctrl+G`). `Ctrl+F` doesn't open Firefox's find bar while the PDF has focus, because it's bound to page down. Firefox only finds text on pages near the ones on screen.
+
+### Sidebar panels
+
+Normal mode. Each key opens that sidebar panel; search and chat also focus their text box.
+
+| Key | Panel |
+|---|---|
+| `<Space>se` | File tree (tree mode, like `C-A-e`) |
+| `<Space>sf` | Project search |
+| `<Space>si` | Integrations |
+| `<Space>sr` | Review (like `C-A-j`) |
+| `<Space>sc` | Chat |
 
 ### Review
 

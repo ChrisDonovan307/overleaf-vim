@@ -72,6 +72,8 @@ Overleaf with vim keybindings has no keyboard way to switch files, move through 
 | `<Space>wo` | `palette.closeOtherTabs` | `Close other tabs` |
 | `<Space>vr` | `pdf.enter`: focus the PDF viewer | — |
 | `<Space>vl` | `editor.focus` | — |
+| `<Space>se` / `<Space>sr` | `tree.enter` / `review.enter` | — |
+| `<Space>sf` / `<Space>si` / `<Space>sc` | `rail.search` / `rail.integrations` / `rail.chat`: open that rail panel, focus its first text field | — |
 | `<Space>hh` | `palette.history` | `Show version history` |
 | `<Space>cr` | `palette.recompileFromScratch` | `Recompile from scratch` |
 | `<Space>cx` | `palette.stopCompile` | `Stop compilation` |
@@ -96,7 +98,9 @@ Overleaf with vim keybindings has no keyboard way to switch files, move through 
 | `l` | `tree.right`: expand a collapsed folder, else move to the first child of an expanded folder, else nothing |
 | `h` | `tree.left`: collapse an expanded folder, else move to the parent folder |
 | `Enter` | `tree.activate`: on a file, open it and return to the Editor; on a folder, toggle it |
-| `Escape`, `C-A-e`, `C-1` | `tree.exit`: back to the Editor, open nothing |
+| `Escape`, `C-1` | `tree.exit`: back to the Editor, open nothing |
+| `C-A-e` | `sidebar.close`: back to the Editor and collapse the rail (toggle, like `Ctrl+J`) |
+| `C-A-o` | `outline.enter` |
 | `C-2` | `pdf.enter` |
 | `C-A-j` | `review.enter` |
 | `C-A-S-j` / `C-A-S-k` | `sidebar.splitDown` / `sidebar.splitUp`: move the File tree/outline split |
@@ -104,7 +108,7 @@ Overleaf with vim keybindings has no keyboard way to switch files, move through 
 
 Clicking outside the File tree also exits Tree mode.
 
-`outline` scope: Outline mode active. Same as `tree`, but `C-A-o` exits instead of `C-A-e`, and keys bound nowhere here fall through to `editor`.
+`outline` scope: Outline mode active. Same as `tree`, but `C-A-o` is `sidebar.close` (`C-A-e` falls through to `tree.enter`), and keys bound nowhere here fall through to `editor`.
 
 | Key | Command |
 |---|---|
@@ -114,7 +118,8 @@ Clicking outside the File tree also exits Tree mode.
 | `l` | `outline.right`: expand a collapsed heading, else move to its first child |
 | `h` | `outline.left`: collapse an expanded heading, else move to its parent |
 | `Enter` | `outline.activate`: jump the Editor to the heading and return to the Editor (never toggles) |
-| `Escape`, `C-A-o`, `C-1` | `outline.exit` |
+| `Escape`, `C-1` | `outline.exit` |
+| `C-A-o` | `sidebar.close` |
 | `C-A-S-j` / `C-A-S-k`, `C-A-BracketLeft` / `C-A-BracketRight` | same as in `tree` |
 
 `pdf` scope: focus inside `.pdfjs-viewer-inner`, or the PDF tab (`/detached`) with focus lost. Never in text fields. Unbound keys fall through to `editor`.
@@ -125,7 +130,7 @@ Clicking outside the File tree also exits Tree mode.
 | `C-d` / `C-u` | `pdf.halfPageDown` / `pdf.halfPageUp` |
 | `C-f` / `C-b` | `pdf.pageDown` / `pdf.pageUp` |
 | `gg` / `G` | `pdf.top` / `pdf.bottom` |
-| `+`, `zi`, `C-=`, `C-+` / `-`, `zo`, `C--` | `pdf.zoomIn` / `pdf.zoomOut`: send Overleaf's own `Ctrl+=` / `Ctrl+-` to the viewer, so browser zoom never fires |
+| `=`, `zi`, `C-=`, `C-+` / `-`, `zo`, `C--` | `pdf.zoomIn` / `pdf.zoomOut`: send Overleaf's own `Ctrl+=` / `Ctrl+-` to the viewer, so browser zoom never fires |
 | `<Space>vl`, `Escape`, `C-1` | `pdf.exit`: focus the Editor (nothing in the PDF tab) |
 
 ## Facts about Overleaf (from the open-source code at `github.com/overleaf/overleaf`, `services/web/frontend/js/features/`)

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        overleaf-vim
 // @namespace   overleaf-vim
-// @version     0.5.0
+// @version     0.6.0
 // @description Vim-style keyboard navigation for Overleaf
 // @match       https://www.overleaf.com/project/*
 // @run-at      document-start
@@ -52,13 +52,15 @@ const KEYMAP = {
     '<Space>if': 'palette.figure',
     '<Space>ww': 'palette.closeTab', '<Space>wo': 'palette.closeOtherTabs',
     '<Space>vr': 'pdf.enter', '<Space>vl': 'editor.focus',
+    '<Space>se': 'tree.enter', '<Space>sf': 'rail.search', '<Space>si': 'rail.integrations',
+    '<Space>sr': 'review.enter', '<Space>sc': 'rail.chat',
   },
   tree: {
     j: 'tree.down', k: 'tree.up', gg: 'tree.top', G: 'tree.bottom',
     'C-d': 'tree.halfPageDown', 'C-u': 'tree.halfPageUp',
     l: 'tree.right', h: 'tree.left', Enter: 'tree.activate',
-    Escape: 'tree.exit', 'C-A-e': 'tree.exit', 'C-1': 'tree.exit',
-    'C-2': 'pdf.enter', 'C-A-j': 'review.enter',
+    Escape: 'tree.exit', 'C-A-e': 'sidebar.close', 'C-1': 'tree.exit',
+    'C-2': 'pdf.enter', 'C-A-j': 'review.enter', 'C-A-o': 'outline.enter',
     'C-A-S-j': 'sidebar.splitDown', 'C-A-S-k': 'sidebar.splitUp',
     'C-A-BracketLeft': 'sidebar.narrower', 'C-A-BracketRight': 'sidebar.wider',
   },
@@ -66,7 +68,7 @@ const KEYMAP = {
     j: 'outline.down', k: 'outline.up', gg: 'outline.top', G: 'outline.bottom',
     'C-d': 'outline.halfPageDown', 'C-u': 'outline.halfPageUp',
     l: 'outline.right', h: 'outline.left', Enter: 'outline.activate',
-    Escape: 'outline.exit', 'C-A-o': 'outline.exit', 'C-1': 'outline.exit',
+    Escape: 'outline.exit', 'C-A-o': 'sidebar.close', 'C-1': 'outline.exit',
     'C-A-S-j': 'sidebar.splitDown', 'C-A-S-k': 'sidebar.splitUp',
     'C-A-BracketLeft': 'sidebar.narrower', 'C-A-BracketRight': 'sidebar.wider',
   },
@@ -74,7 +76,7 @@ const KEYMAP = {
     j: 'pdf.down', k: 'pdf.up', h: 'pdf.left', l: 'pdf.right',
     'C-d': 'pdf.halfPageDown', 'C-u': 'pdf.halfPageUp', 'C-f': 'pdf.pageDown', 'C-b': 'pdf.pageUp',
     gg: 'pdf.top', G: 'pdf.bottom',
-    '+': 'pdf.zoomIn', zi: 'pdf.zoomIn', 'C-=': 'pdf.zoomIn', 'C-+': 'pdf.zoomIn',
+    '=': 'pdf.zoomIn', zi: 'pdf.zoomIn', 'C-=': 'pdf.zoomIn', 'C-+': 'pdf.zoomIn',
     '-': 'pdf.zoomOut', zo: 'pdf.zoomOut', 'C--': 'pdf.zoomOut',
     '<Space>vl': 'pdf.exit', Escape: 'pdf.exit', 'C-1': 'pdf.exit',
   },
@@ -345,6 +347,20 @@ if (typeof window !== 'undefined') {
     const tab = document.querySelector(`.ide-rail-tab-link[data-rr-ui-event-key="${key}"]`)
     if (tab && !tab.classList.contains('open-rail')) tab.click()
   }
+  // Like Overleaf's Ctrl+J: clicking the open tab collapses the sidebar.
+  const closeRail = () => {
+    toEditor()
+    document.querySelector('.ide-rail-tab-link.open-rail')?.click()
+  }
+  // shortcut: focuses the panel's first visible text field (search box, chat message), check the selector if a panel gets the wrong one.
+  const railPanel = key => async () => {
+    openRail(key)
+    const field = await waitFor(() => [...document.querySelectorAll('.ide-rail-tab-content .active :is(input, textarea)')].find(el => el.checkVisibility()))
+    if (field) {
+      holdUntil = 0
+      field.focus()
+    }
+  }
   // Shift+F10 opens the Editor's right-click menu at the selection; it lists accept/reject only over tracked changes.
   const CONTEXT_MENU = '.editor-context-menu-container'
   const reviewSelection = label => async () => {
@@ -385,6 +401,10 @@ if (typeof window !== 'undefined') {
     // Enter on a heading always jumps, never toggles.
     'outline.activate': withCursor('outline', (rows, cursor) => ({ open: cursor })),
     'editor.focus': toEditor,
+    'sidebar.close': closeRail,
+    'rail.search': railPanel('full-project-search'),
+    'rail.integrations': railPanel('integrations'),
+    'rail.chat': railPanel('chat'),
   })
 
   const PDF = '.pdfjs-viewer-inner'

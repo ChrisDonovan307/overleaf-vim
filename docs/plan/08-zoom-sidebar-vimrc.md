@@ -45,3 +45,17 @@ Files: `overleaf-vim.user.js`, `test/*.test.js`, `README.md`, `docs/plan/00-cont
 - Whether `data-panel-resize-handle-enabled` is `"true"` on the rail handle and the split handle. Whether the rail handle's previous sibling really is the sidebar panel.
 - Whether React's root listener accepts a content-mode synthetic `KeyboardEvent` for zoom (the Palette toggle already relies on the same thing on `window`).
 - Whether Overleaf's codemirror-vim fork supports insert-mode `map` and `noremap`.
+
+## Follow-up (0.6.0)
+
+Changes requested after 0.5.0:
+- PDF zoom in is `=` (not `+`). `C-+` stays, because `Ctrl+Shift+=` reports `+`.
+- `C-A-e` in Tree mode and `C-A-o` in Outline mode are now `sidebar.close`. It returns focus to the Editor and clicks the open rail tab, which collapses the whole rail, like Overleaf's `Ctrl+J`. The first press still opens the panel and focuses it.
+- Bug fix: `C-A-o` from Tree mode did nothing, because the `tree` scope doesn't fall through to `editor`. It's now bound to `outline.enter` there. `C-A-e` from Outline mode already fell through to `tree.enter`.
+- `<Space>s…` opens a rail panel: `se` File tree, `sf` project search, `si` integrations, `sr` review, `sc` chat. Search and chat then focus the first visible `input`/`textarea` in `.ide-rail-tab-content .active`. That selector is a guess from the react-bootstrap `Tab.Pane` markup.
+
+Unchecked:
+- [ ] `C-A-e` twice: tree mode, then the sidebar closes and the Editor has focus. The same for `C-A-o`.
+- [ ] `C-A-o` in tree mode moves to the outline.
+- [ ] `<Space>sf` opens search with the cursor in the search box. `<Space>sc` puts it in the chat box. `<Space>si` opens integrations.
+- [ ] `=` zooms the PDF in.
