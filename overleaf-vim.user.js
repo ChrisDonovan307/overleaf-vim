@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        overleaf-vim
 // @namespace   overleaf-vim
-// @version     0.6.0
+// @version     0.7.0
 // @description Vim-style keyboard navigation for Overleaf
 // @match       https://www.overleaf.com/project/*
 // @run-at      document-start
@@ -14,6 +14,10 @@ const VIMRC = `
 imap kj <Esc>
 `
 
+// Your Keymap changes, by scope (editor, normal, tree, outline, pdf). 'key': 'command' binds; 'key': null unbinds.
+// Example: { editor: { 'C-A-h': null, 'C-A-p': 'tab.prev' }, normal: { '<Space>ff': 'palette.newFile' } }
+const KEYS = {}
+
 function keyName(e) {
   if (e.metaKey) return null
   if (e.ctrlKey && e.altKey) {
@@ -25,7 +29,7 @@ function keyName(e) {
   return e.key
 }
 
-const KEYMAP = {
+const DEFAULT_KEYMAP = {
   editor: {
     'C-A-h': 'tab.prev', 'C-A-l': 'tab.next',
     'C-A-1': 'tab.1', 'C-A-2': 'tab.2', 'C-A-3': 'tab.3', 'C-A-4': 'tab.4',
@@ -111,7 +115,23 @@ const PALETTE = {
   'palette.closeOtherTabs': 'Close other tabs',
 }
 
-const COMMAND_NAMES = [...new Set([...Object.values(KEYMAP).flatMap(Object.values), ...Object.keys(PALETTE)])]
+const COMMAND_NAMES = [...new Set([...Object.values(DEFAULT_KEYMAP).flatMap(Object.values), ...Object.keys(PALETTE)])]
+
+function mergeKeymap(defaults, overrides, names = COMMAND_NAMES) {
+  const keymap = Object.fromEntries(Object.entries(defaults).map(([scope, keys]) => [scope, { ...keys }]))
+  const warnings = []
+  for (const [scope, keys] of Object.entries(overrides)) {
+    if (!Object.hasOwn(keymap, scope)) { warnings.push(`unknown scope ${scope}`); continue }
+    for (const [key, name] of Object.entries(keys)) {
+      if (name === null) delete keymap[scope][key]
+      else if (names.includes(name)) keymap[scope][key] = name
+      else warnings.push(`unknown command ${scope}.${key}: ${name}`)
+    }
+  }
+  return { keymap, warnings }
+}
+
+const { keymap: KEYMAP, warnings: KEYS_WARNINGS } = mergeKeymap(DEFAULT_KEYMAP, KEYS)
 
 function dispatch(scope, key) {
   const keys = KEYMAP[scope]
@@ -567,7 +587,7 @@ if (typeof window !== 'undefined') {
       const key = keyName(e)
       if (key === null) return
       if (a && !a.closest('.cm-editor') && !focusLost() && (a.closest(MODAL) ||
-        (key !== 'C-1' && key !== 'C-2' && (a.isContentEditable || a.closest('input, textarea, select'))))) return
+        (!['editor.focus', 'pdf.enter'].includes(dispatch('editor', key)) && (a.isContentEditable || a.closest('input, textarea, select'))))) return
       // With no Editor (image or linked-file tab) Vim never sees normal-mode keys, so run them here.
       if (!editorContent() && focusLost()) {
         name = seq('normal', key) ?? (pending ? undefined : dispatch('editor', key))
@@ -605,7 +625,8 @@ if (typeof window !== 'undefined') {
   })
   window.dispatchEvent(new Event('editor:extension-loaded'))
 
+  for (const w of KEYS_WARNINGS) console.warn('overleaf-vim: KEYS entry ignored:', w)
   console.log('overleaf-vim loaded')
 }
 
-if (typeof module === 'object') module.exports = { keyName, KEYMAP, PALETTE, COMMAND_NAMES, dispatch, tabTarget, treeMove, treeRight, treeLeft, treeActivate, seqKey, pdfScroll, parseVimrc, VIMRC, findExactRow, paletteQuery, offscreen }
+if (typeof module === 'object') module.exports = { keyName, KEYMAP, DEFAULT_KEYMAP, KEYS, mergeKeymap, PALETTE, COMMAND_NAMES, dispatch, tabTarget, treeMove, treeRight, treeLeft, treeActivate, seqKey, pdfScroll, parseVimrc, VIMRC, findExactRow, paletteQuery, offscreen }

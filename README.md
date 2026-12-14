@@ -126,6 +126,19 @@ The same keys resize the sidebar in tree and outline mode.
 
 Edit the `VIMRC` string at the top of `overleaf-vim.user.js`. It reads vimrc map lines only (`map`, `noremap`, and their `n`/`v`/`i` forms); other lines are ignored with a console warning. Default: `imap kj <Esc>`. Re-apply your edits when you update the script.
 
+### Your keys
+
+Edit the `KEYS` object at the top of `overleaf-vim.user.js` to rebind, add or unbind any key in the tables above. It is grouped by scope: `editor` (keys that work anywhere), `normal` (vim normal mode), `tree`, `outline` and `pdf`. Map a key to a command name to bind it, or to `null` to unbind it:
+
+```js
+const KEYS = {
+  editor: { 'C-A-h': null, 'C-A-p': 'tab.prev' },
+  normal: { '<Space>ff': 'palette.newFile' },
+}
+```
+
+Command names are the ones in `KEYMAP` and `PALETTE` in the script. Keys use the names in the tables above: `C-` is Ctrl, `A-` is Alt, `S-` is Shift. Ctrl+Alt keys use the physical key name (`C-A-BracketLeft`), and `<Space>` starts a sequence. Multi-key sequences must be `<Space>` or lowercase letters until the last key (`<Space>vP` and `gT` work, but `<Space>Fx` doesn't). Unknown scopes and commands are ignored with a console warning. Re-apply your edits when you update the script.
+
 ### Overleaf commands
 
 Each key runs the named command in Overleaf's command palette.

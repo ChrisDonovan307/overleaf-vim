@@ -2,7 +2,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
-const { keyName, KEYMAP, PALETTE, COMMAND_NAMES, dispatch, offscreen } = require('../overleaf-vim.user.js')
+const { keyName, DEFAULT_KEYMAP, PALETTE, COMMAND_NAMES, dispatch, offscreen } = require('../overleaf-vim.user.js')
 
 test('offscreen is true only for rects fully outside the viewport', () => {
   const rect = (left, top, w = 100, h = 20) => ({ left, top, right: left + w, bottom: top + h })
@@ -86,12 +86,12 @@ const EXPECTED = {
   },
 }
 
-test('KEYMAP matches the Keymap in 00 exactly', () => {
-  assert.deepEqual(KEYMAP, EXPECTED)
+test('DEFAULT_KEYMAP matches the Keymap in 00 exactly', () => {
+  assert.deepEqual(DEFAULT_KEYMAP, EXPECTED)
 })
 
-test('every Command in KEYMAP is a known Command name', () => {
-  for (const scope of Object.values(KEYMAP))
+test('every Command in DEFAULT_KEYMAP is a known Command name', () => {
+  for (const scope of Object.values(DEFAULT_KEYMAP))
     for (const name of Object.values(scope)) assert.ok(COMMAND_NAMES.includes(name), name)
 })
 
@@ -129,7 +129,7 @@ test('every palette Command has its exact label', () => {
 
 test('README lists every Keymap key in backticks', () => {
   const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8')
-  for (const [scope, keys] of Object.entries(KEYMAP))
+  for (const [scope, keys] of Object.entries(DEFAULT_KEYMAP))
     for (const key of Object.keys(keys)) assert.ok(readme.includes('`' + key + '`'), `${scope}: ${key}`)
 })
 
