@@ -124,7 +124,7 @@ Clicking outside the File tree also exits Tree mode.
 | `C-A-o` | `sidebar.close` |
 | `C-A-S-j` / `C-A-S-k`, `C-A-BracketLeft` / `C-A-BracketRight` | same as in `tree` |
 
-`pdf` scope: focus inside `.pdfjs-viewer-inner`, or the PDF tab (`/detached`) with focus lost. Never in text fields. Unbound keys fall through to `editor`.
+`pdf` scope: focus inside `.pdfjs-viewer-inner` (split view, PDF-only view, or the PDF tab `/detached`), or the PDF tab with focus lost. Never in text fields. It also binds every `normal` `<Space>` key, with its own bindings winning (`<Space>vl` is `pdf.exit`), so Leader keys work from the PDF. Unbound keys fall through to `editor`.
 
 | Key | Command |
 |---|---|
@@ -134,6 +134,7 @@ Clicking outside the File tree also exits Tree mode.
 | `gg` / `G` | `pdf.top` / `pdf.bottom` |
 | `=`, `zi`, `C-=`, `C-+` / `-`, `zo`, `C--` | `pdf.zoomIn` / `pdf.zoomOut`: send Overleaf's own `Ctrl+=` / `Ctrl+-` to the viewer, so browser zoom never fires |
 | `<Space>vl`, `Escape`, `C-1` | `pdf.exit`: focus the Editor (nothing in the PDF tab) |
+| every `normal` `<Space>…` key | same as in `normal` (e.g. `<Space>vs` → `palette.splitView`), except where bound above |
 
 ## Facts about Overleaf (from the open-source code at `github.com/overleaf/overleaf`, `services/web/frontend/js/features/`)
 

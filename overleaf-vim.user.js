@@ -155,6 +155,11 @@ function mergeKeymap(defaults, overrides, names = COMMAND_NAMES) {
 }
 
 const { keymap: KEYMAP, warnings: KEYS_WARNINGS } = mergeKeymap(DEFAULT_KEYMAP, KEYS)
+// Leader keys work in the PDF scope too, except where it has its own binding (e.g. <Space>vl).
+KEYMAP.pdf = {
+  ...Object.fromEntries(Object.entries(KEYMAP.normal).filter(([key]) => key.startsWith('<Space>'))),
+  ...KEYMAP.pdf,
+}
 
 function dispatch(scope, key) {
   const keys = KEYMAP[scope]
@@ -491,16 +496,13 @@ if (typeof window !== 'undefined') {
       if (button && !button.disabled && button.dataset.disabled !== 'true') button.click()
     },
   })
-  // The PDF tab opens with focus outside the viewer, so focus it once it renders.
-  if (location.pathname.endsWith('/detached')) {
-    const end = Date.now() + 15000
-    const tick = () => {
-      const el = [...document.querySelectorAll(PDF)].find(el => el.checkVisibility())
-      if (el && !document.activeElement?.closest('input, textarea')) return el.focus({ preventScroll: true })
-      if (Date.now() < end) setTimeout(tick, 100)
-    }
-    tick()
-  }
+  // The PDF tab and PDF-only view have no Editor, so focus the viewer so its keys work.
+  setInterval(() => {
+    if (!focusLost() || modalOpen()) return
+    if (!location.pathname.endsWith('/detached') && !document.querySelector('#ide-redesign-editor-panel.hidden')) return
+    const el = [...document.querySelectorAll(PDF)].find(el => el.checkVisibility())
+    if (el) el.focus({ preventScroll: true })
+  }, 250)
 
   // react-resizable-panels moves a handle on arrow-key keydown. Pick the handle by the panel next to it.
   const moveHandle = (nextTo, key) => () => {

@@ -18,7 +18,7 @@ Vim-style keyboard navigation for [Overleaf](https://www.overleaf.com): switch b
 ## Keys
 
 `C-A-…` keys work anywhere except text fields and dialogs, so they also work on image and other non-text tabs. `C-1` and `C-2` work in text fields too. Tree-mode and outline-mode keys work while that mode is active, and PDF keys while the PDF has focus. `gt`/`gT` and `<Space>` keys work in the editor's Normal mode, and also on tabs with no editor (images, linked files).
-`C-A-x` means `Ctrl+Alt+x`. `<Space>` keys work in vim Normal mode only.
+`C-A-x` means `Ctrl+Alt+x`. `<Space>` keys work in vim Normal mode and while the PDF has focus.
 
 ### Tabs
 
@@ -90,7 +90,7 @@ Clicking outside the outline also leaves outline mode. Other keys (`C-A-h`, `C-A
 
 Zoom keys zoom only the PDF, never the browser page (Firefox zooms per site, so that would zoom the editor tab too).
 
-In the separate PDF tab ("PDF in different tab") the PDF gets focus when it loads, so the keys work without clicking first; `C-2` focuses it again. `C-A-…` keys still work from the PDF.
+With no editor (PDF-only view or the separate PDF tab), focus moves into the PDF viewer automatically, so the keys and `<Space>` keys work without clicking first. `<Space>vs` returns to split view from PDF-only view. `C-2` focuses it again. `C-A-…` keys still work from the PDF. A lone `<Space>` while the PDF has focus waits for the next key of a sequence instead of scrolling the PDF.
 
 To search the PDF, use Firefox's `F3` (or `Ctrl+G`). `Ctrl+F` doesn't open Firefox's find bar while the PDF has focus, because it's bound to page down. Firefox only finds text on pages near the ones on screen.
 
