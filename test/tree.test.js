@@ -27,6 +27,17 @@ test('treeMove top, bottom and half pages', () => {
   assert.equal(treeMove(ROWS, 1, 'halfDown', 2), 3)
 })
 
+test('treeMove with no focused row starts from the ends', () => {
+  assert.equal(treeMove(ROWS, -1, 'down'), 0)
+  assert.equal(treeMove(ROWS, -1, 'up'), 5)
+  assert.equal(treeMove(ROWS, -1, 'top'), 0)
+  assert.equal(treeMove(ROWS, -1, 'bottom'), 5)
+  assert.equal(treeMove(ROWS, -1, 'halfDown', 2), 1)
+  assert.equal(treeMove(ROWS, -1, 'halfUp', 2), 4)
+  assert.equal(treeMove(ROWS, -1, 'halfDown', 100), 5)
+  assert.equal(treeMove(ROWS, -1, 'halfUp', 100), 0)
+})
+
 test('treeMove on empty rows is -1', () => {
   for (const cmd of ['down', 'up', 'top', 'bottom', 'halfDown', 'halfUp']) assert.equal(treeMove([], -1, cmd, 2), -1)
 })

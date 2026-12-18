@@ -72,6 +72,23 @@ The sidebar keys (`C-A-S-j`, `C-A-S-k`, `Ctrl+Alt+[` / `]`) work here as in tree
 
 Clicking outside the outline also leaves outline mode. Other keys (`C-A-h`, `C-A-e` …) still work.
 
+### Project list
+
+On the project list page (`/project`), keys work anywhere except text fields and dialogs.
+
+| Key | Action |
+|---|---|
+| `j` / `k` | Next / previous project (stops at the ends). With nothing focused, `j` goes to the first project and `k` to the last. |
+| `gg` / `G` | First / last loaded project |
+| `C-d` / `C-u` | Half a visible page down / up |
+| `L`, `<Space>pm` | Load the next batch of projects and focus the first newly loaded one. Does nothing when all projects are shown. |
+| `gi` | Focus the search field, selecting the old query |
+| `Tab` | Search field → first project → Load more button → search field. Elsewhere, and for `Shift+Tab`, Tab is the browser's. |
+| `<Space>pn` | Open Overleaf's New project menu |
+| `Enter` | Open the focused project, or activate the focused button |
+
+A lone `<Space>` waits for the next key of a sequence instead of scrolling the page.
+
 ### PDF
 
 | Key | Action |
@@ -129,7 +146,7 @@ Edit the `VIMRC` string at the top of `overleaf-vim.user.js`. It reads vimrc map
 
 ### Your keys
 
-Edit the `KEYS` object at the top of `overleaf-vim.user.js` to rebind, add or unbind any key in the tables above. It is grouped by scope: `editor` (keys that work anywhere), `normal` (vim normal mode), `tree`, `outline` and `pdf`. Map a key to a command name to bind it, or to `null` to unbind it:
+Edit the `KEYS` object at the top of `overleaf-vim.user.js` to rebind, add or unbind any key in the tables above. It is grouped by scope: `editor` (keys that work anywhere), `normal` (vim normal mode), `tree`, `outline`, `pdf` and `projects` (the project list page). Map a key to a command name to bind it, or to `null` to unbind it:
 
 ```js
 const KEYS = {

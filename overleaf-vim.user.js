@@ -4,6 +4,7 @@
 // @version     0.8.0
 // @description Vim-style keyboard navigation for Overleaf
 // @match       https://www.overleaf.com/project/*
+// @match       https://www.overleaf.com/project
 // @run-at      document-start
 // @inject-into auto
 // @grant       none
@@ -49,6 +50,7 @@ function keyName(e) {
   }
   if (e.ctrlKey) return 'C-' + e.key
   if (e.altKey) return 'A-' + e.key
+  if (e.key === 'Tab' && e.shiftKey) return 'S-Tab'
   return e.key
 }
 
@@ -98,6 +100,12 @@ const DEFAULT_KEYMAP = {
     Escape: 'outline.exit', 'C-A-o': 'sidebar.close', 'C-1': 'outline.exit',
     'C-A-S-j': 'sidebar.splitDown', 'C-A-S-k': 'sidebar.splitUp',
     'C-A-BracketLeft': 'sidebar.narrower', 'C-A-BracketRight': 'sidebar.wider',
+  },
+  projects: {
+    j: 'projects.down', k: 'projects.up', gg: 'projects.top', G: 'projects.bottom',
+    'C-d': 'projects.halfPageDown', 'C-u': 'projects.halfPageUp',
+    L: 'projects.loadMore', '<Space>pm': 'projects.loadMore',
+    gi: 'projects.search', Tab: 'projects.toggle', '<Space>pn': 'projects.new',
   },
   pdf: {
     j: 'pdf.down', k: 'pdf.up', h: 'pdf.left', l: 'pdf.right',
@@ -181,9 +189,19 @@ function tabTarget(count, current, action) {
 
 function treeMove(rows, cursor, cmd, pageSize) {
   if (!rows.length) return -1
-  const t = { down: cursor + 1, up: cursor - 1, top: 0, bottom: rows.length - 1,
-    halfDown: cursor + pageSize, halfUp: cursor - pageSize }[cmd]
-  return Math.max(0, Math.min(rows.length - 1, t))
+  const last = rows.length - 1
+  const t = cursor < 0
+    ? { down: 0, up: last, top: 0, bottom: last, halfDown: pageSize - 1, halfUp: rows.length - pageSize }[cmd]
+    : { down: cursor + 1, up: cursor - 1, top: 0, bottom: last,
+      halfDown: cursor + pageSize, halfUp: cursor - pageSize }[cmd]
+  return Math.max(0, Math.min(last, t))
+}
+
+function projectTabTarget(where, hasRows, hasLoadMore) {
+  if (where === 'search') return hasRows ? 'first' : null
+  if (where === 'row') return hasLoadMore ? 'loadMore' : 'search'
+  if (where === 'loadMore') return 'search'
+  return null
 }
 
 function treeRight(rows, cursor) {
@@ -313,6 +331,12 @@ if (typeof window !== 'undefined') {
       toggle: el => el.querySelector('button.file-tree-entity-button')?.click(),
       activate: el => el.click(),
     },
+    projects: {
+      root: '.project-dash-table',
+      row: '.dash-cell-name a',
+      rowEls: () => [...document.querySelectorAll('.project-dash-table .dash-cell-name a')],
+      depthOf: () => 0,
+    },
     outline: {
       root: OUTLINE,
       row: 'li.outline-item',
@@ -341,10 +365,11 @@ if (typeof window !== 'undefined') {
     if (!el) return
     holdUntil = 0
     // Overleaf gives folder and outline rows no tabindex, so they can't take focus otherwise.
-    if (!el.hasAttribute('tabindex')) el.tabIndex = -1
+    // Project title links are already focusable and must stay in the native Tab order.
+    if (name !== 'projects' && !el.hasAttribute('tabindex')) el.tabIndex = -1
     el.focus({ preventScroll: true })
     if (document.activeElement !== el) return
-    mode = name
+    if (name !== 'projects') mode = name
     ;(el.firstElementChild ?? el).scrollIntoView({ block: 'nearest' })
   }
   // Focus mode hides the sidebar panel; this class shows it while a list mode needs it.
@@ -358,7 +383,7 @@ if (typeof window !== 'undefined') {
   }
   const pageSize = (name, els) => {
     const r = document.querySelector(LISTS[name].root)?.getBoundingClientRect()
-    const rowH = els[0]?.firstElementChild?.offsetHeight
+    const rowH = els[0]?.firstElementChild?.offsetHeight || els[0]?.closest('tr')?.offsetHeight
     if (!r || !rowH) return 1
     return Math.max(1, Math.floor((Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / rowH / 2))
   }
@@ -496,6 +521,38 @@ if (typeof window !== 'undefined') {
       if (button && !button.disabled && button.dataset.disabled !== 'true') button.click()
     },
   })
+  const PROJECT_SEARCH = '.project-search input'
+  const loadMoreButton = () => [...document.querySelectorAll('.project-list-load-more-button')].find(b => b.checkVisibility())
+  const projectTabState = () => {
+    const a = document.activeElement
+    const where = a?.matches(PROJECT_SEARCH) ? 'search'
+      : a?.closest('.project-dash-table .dash-cell-name a') ? 'row'
+        : a?.matches('.project-list-load-more-button') ? 'loadMore' : 'other'
+    return projectTabTarget(where, LISTS.projects.rowEls().length > 0, !!loadMoreButton())
+  }
+  Object.assign(COMMANDS, {
+    'projects.loadMore': async () => {
+      const button = loadMoreButton()
+      if (!button) return
+      const before = LISTS.projects.rowEls().length
+      button.click()
+      const els = await waitFor(() => LISTS.projects.rowEls().length > before && LISTS.projects.rowEls())
+      if (els) focusRow('projects', els[before])
+    },
+    'projects.search': () => {
+      const input = document.querySelector(PROJECT_SEARCH)
+      input?.focus()
+      input?.select()
+    },
+    'projects.toggle': () => {
+      const target = projectTabState()
+      if (target === 'first') LISTS.projects.rowEls()[0]?.focus()
+      else if (target === 'loadMore') loadMoreButton()?.focus()
+      else if (target === 'search') document.querySelector(PROJECT_SEARCH)?.focus()
+    },
+    'projects.new': () => [...document.querySelectorAll('.new-project-button')].find(b => b.checkVisibility())?.click(),
+  })
+
   // The PDF tab and PDF-only view have no Editor, so focus the viewer so its keys work.
   setInterval(() => {
     if (!focusLost() || modalOpen()) return
@@ -612,14 +669,18 @@ if (typeof window !== 'undefined') {
     if (!e.isTrusted) return
     let name
     const list = LISTS[mode]
-    const scope = list && document.activeElement?.closest(`${list.root} ${list.row}`) ? mode : inPdf() ? 'pdf' : 'editor'
+    const scope = location.pathname.replace(/\/$/, '') === '/project' ? 'projects'
+      : list && document.activeElement?.closest(`${list.root} ${list.row}`) ? mode : inPdf() ? 'pdf' : 'editor'
     if (scope !== 'editor') {
       if (e.target.closest?.('input, textarea') || e.target.isContentEditable) return
+      if (scope === 'projects' && modalOpen()) return
       const key = keyName(e)
       if (key === null) return
       // Outline and PDF keys with no binding there fall through to the editor scope.
-      name = seq(scope, key) ?? (pending || scope === 'tree' ? undefined : dispatch('editor', key))
+      const fallsThrough = scope === 'outline' || scope === 'pdf'
+      name = seq(scope, key) ?? (pending || !fallsThrough ? undefined : dispatch('editor', key))
       if (!name && !pending) return
+      if (name === 'projects.toggle' && !projectTabState()) return
     } else {
       // Editor keys also work where no Editor has focus (non-text tabs, the page itself), except in dialogs, and in text fields unless it's C-1 or C-2.
       const a = document.activeElement
@@ -668,4 +729,4 @@ if (typeof window !== 'undefined') {
   console.log('overleaf-vim loaded')
 }
 
-if (typeof module === 'object') module.exports = { keyName, KEYMAP, DEFAULT_KEYMAP, KEYS, mergeKeymap, PALETTE, COMMAND_NAMES, dispatch, tabTarget, treeMove, treeRight, treeLeft, treeActivate, seqKey, pdfScroll, parseVimrc, VIMRC, findExactRow, paletteQuery, offscreen }
+if (typeof module === 'object') module.exports = { keyName, KEYMAP, DEFAULT_KEYMAP, KEYS, mergeKeymap, PALETTE, COMMAND_NAMES, dispatch, tabTarget, treeMove, treeRight, treeLeft, treeActivate, projectTabTarget, seqKey, pdfScroll, parseVimrc, VIMRC, findExactRow, paletteQuery, offscreen }

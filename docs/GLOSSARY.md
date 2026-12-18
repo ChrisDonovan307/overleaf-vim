@@ -18,6 +18,10 @@ _Avoid_: sidebar, explorer, file list
 Overleaf's list of a `.tex` file's sections, below the File tree; clicking a heading jumps the Editor to it.
 _Avoid_: TOC, outline pane
 
+**Project list**:
+The page at `/project` that lists your projects in a table.
+_Avoid_: dashboard, home page
+
 **PDF viewer**:
 The compiled PDF, either beside the Editor (split view) or in its own browser tab (the PDF tab).
 _Avoid_: preview, PDF pane

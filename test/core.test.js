@@ -21,6 +21,11 @@ test('keyName builds Ctrl+Alt names from code', () => {
   assert.equal(keyName({ ctrlKey: true, altKey: true, code: 'BracketLeft', key: '[' }), 'C-A-BracketLeft')
 })
 
+test('keyName distinguishes Shift+Tab', () => {
+  assert.equal(keyName({ key: 'Tab', shiftKey: true }), 'S-Tab')
+  assert.equal(keyName({ key: 'Tab' }), 'Tab')
+})
+
 test('keyName handles Ctrl only, no modifiers and Meta', () => {
   assert.equal(keyName({ ctrlKey: true, key: 'd', code: 'KeyD' }), 'C-d')
   assert.equal(keyName({ ctrlKey: true, key: '1', code: 'Digit1' }), 'C-1')
@@ -75,6 +80,12 @@ const EXPECTED = {
     Escape: 'outline.exit', 'C-A-o': 'sidebar.close', 'C-1': 'outline.exit',
     'C-A-S-j': 'sidebar.splitDown', 'C-A-S-k': 'sidebar.splitUp',
     'C-A-BracketLeft': 'sidebar.narrower', 'C-A-BracketRight': 'sidebar.wider',
+  },
+  projects: {
+    j: 'projects.down', k: 'projects.up', gg: 'projects.top', G: 'projects.bottom',
+    'C-d': 'projects.halfPageDown', 'C-u': 'projects.halfPageUp',
+    L: 'projects.loadMore', '<Space>pm': 'projects.loadMore',
+    gi: 'projects.search', Tab: 'projects.toggle', '<Space>pn': 'projects.new',
   },
   pdf: {
     j: 'pdf.down', k: 'pdf.up', h: 'pdf.left', l: 'pdf.right',

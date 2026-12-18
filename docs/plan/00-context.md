@@ -24,7 +24,7 @@ Overleaf with vim keybindings has no keyboard way to switch files, move through 
 ## Decisions (settled with the user, do not re-open)
 
 - Delivery: **one userscript file**, `overleaf-vim.user.js`, run by Violentmonkey on Firefox. No build step, no dependencies, no `package.json` unless it's needed for `node --test`.
-- It applies to `https://www.overleaf.com/project/*`.
+- It applies to `https://www.overleaf.com/project/*` and the project list at `https://www.overleaf.com/project` (a second `@match` line, because `/project/*` does not cover `/project` itself).
 - Every action is a named **Command** in `COMMANDS`, and keys bind to it only through `KEYMAP`.
 - **TDD.** Logic lives in pure functions over plain data, tested with `node --test` (Node 24). DOM glue stays thin and is checked by hand against the manual checklist in each step.
 - `editor`-scope keys apply anywhere except text fields and dialogs, so they also work on image and other non-text tabs (changed in step 05; originally "only while focus is in the Editor"). Tree-mode keys apply while Tree mode is active.
@@ -123,6 +123,18 @@ Clicking outside the File tree also exits Tree mode.
 | `Escape`, `C-1` | `outline.exit` |
 | `C-A-o` | `sidebar.close` |
 | `C-A-S-j` / `C-A-S-k`, `C-A-BracketLeft` / `C-A-BracketRight` | same as in `tree` |
+
+`projects` scope: on the project list (`/project`) only. Keys work anywhere except text fields and dialogs; nothing falls through to `editor`.
+
+| Key | Command |
+|---|---|
+| `j` / `k` | `projects.down` / `projects.up` (with nothing focused, `j` goes to the first row and `k` to the last) |
+| `gg` / `G` | `projects.top` / `projects.bottom` |
+| `C-d` / `C-u` | `projects.halfPageDown` / `projects.halfPageUp` |
+| `L`, `<Space>pm` | `projects.loadMore`: click Overleaf's Load more button, then focus the first newly loaded project |
+| `gi` | `projects.search`: focus the search field, selecting the old query |
+| `Tab` | `projects.toggle`: search field → first project → Load more button → search field; native elsewhere |
+| `<Space>pn` | `projects.new`: open Overleaf's New project menu |
 
 `pdf` scope: focus inside `.pdfjs-viewer-inner` (split view, PDF-only view, or the PDF tab `/detached`), or the PDF tab with focus lost. Never in text fields. It also binds every `normal` `<Space>` key, with its own bindings winning (`<Space>vl` is `pdf.exit`), so Leader keys work from the PDF. Unbound keys fall through to `editor`.
 
