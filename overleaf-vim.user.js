@@ -522,6 +522,16 @@ if (typeof window !== 'undefined') {
     return Math.max(1, Math.floor((Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / rowH / 2))
   }
   const move = (name, cmd) => () => {
+    // Inside an open dropdown menu, j/k move through its items instead of the list behind it.
+    const menu = name === 'projects' && document.activeElement?.closest('.dropdown-menu')
+    if (menu) {
+      if (cmd === 'down' || cmd === 'up') {
+        const items = [...menu.querySelectorAll('.dropdown-item:not(.disabled)')].filter(el => el.checkVisibility())
+        const i = items.findIndex(el => el.contains(document.activeElement))
+        items[treeMove(items, i, cmd, 1)]?.focus()
+      }
+      return
+    }
     const { els, rows, cursor } = listState(name)
     focusRow(name, els[treeMove(rows, cursor, cmd, pageSize(name, els))])
   }
@@ -684,7 +694,16 @@ if (typeof window !== 'undefined') {
       else if (target === 'loadMore') loadMoreButton()?.focus()
       else if (target === 'search') document.querySelector(PROJECT_SEARCH)?.focus()
     },
-    'projects.new': () => [...document.querySelectorAll('.new-project-button')].find(b => b.checkVisibility())?.click(),
+    'projects.new': async () => {
+      const toggle = [...document.querySelectorAll('.new-project-button')].find(b => b.checkVisibility())
+      if (!toggle) return
+      toggle.click()
+      const scope = toggle.closest('.new-project-dropdown') ?? document
+      const menu = await waitFor(() => [...scope.querySelectorAll('[role=menu]')].find(m => m.checkVisibility())
+        ?? [...document.querySelectorAll('[role=menu]')].find(m => m.checkVisibility()))
+      const item = menu && [...menu.querySelectorAll('.dropdown-item:not(.disabled)')].find(el => el.checkVisibility())
+      item?.focus()
+    },
   })
 
   // The PDF tab and PDF-only view have no Editor, so focus the viewer so its keys work.

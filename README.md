@@ -84,7 +84,7 @@ On the project list page (`/project`), keys work anywhere except text fields and
 | `L`, `<Space>pm` | Load the next batch of projects and focus the first newly loaded one. Does nothing when all projects are shown. |
 | `gi` | Focus the search field, selecting the old query |
 | `Tab` | Search field → first project → Load more button → search field. Elsewhere, and for `Shift+Tab`, Tab is the browser's. |
-| `<Space>pn` | Open Overleaf's New project menu |
+| `<Space>pn` | Open Overleaf's New project menu, focused on its first item; `j` / `k` move through the menu |
 | `Enter` | Open the focused project, or activate the focused button |
 
 A lone `<Space>` waits for the next key of a sequence instead of scrolling the page.
