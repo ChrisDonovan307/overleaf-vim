@@ -144,6 +144,22 @@ test('README lists every Keymap key in backticks', () => {
     for (const key of Object.keys(keys)) assert.ok(readme.includes('`' + key + '`'), `${scope}: ${key}`)
 })
 
+test('DEFAULT_KEYMAP comments each binding and matches Palette labels', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'overleaf-vim.user.js'), 'utf8')
+  const block = src.slice(src.indexOf('const DEFAULT_KEYMAP = {'), src.indexOf('\nconst KEYS = {}'))
+  const re = /^\s+(?:'([^']+)'|([A-Za-z][A-Za-z0-9]*)): '([^']+)',?\s*(?:\/\/ (.*))?$/
+  let count = 0
+  for (const line of block.split('\n')) {
+    const m = line.match(re)
+    if (!m) continue
+    count++
+    const [, quoted, bare, cmd, comment] = m
+    assert.ok(comment, `missing comment on ${quoted ?? bare}`)
+    if (PALETTE[cmd]) assert.equal(comment, PALETTE[cmd], `${quoted ?? bare}: ${cmd}`)
+  }
+  assert.ok(count > 100)
+})
+
 test('dispatch looks up the Command or returns undefined', () => {
   assert.equal(dispatch('editor', 'C-A-h'), 'tab.prev')
   assert.equal(dispatch('tree', 'C-A-e'), 'sidebar.close')

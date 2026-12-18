@@ -15,31 +15,228 @@ const VIMRC = `
 imap kj <Esc>
 `
 
-// Your Keymap changes, by scope (editor, normal, tree, outline, pdf). 'key': 'command' binds; 'key': null unbinds.
+// Key notation: C- = Ctrl, A- = Alt, S- = Shift, <Space> = Leader. Each binding's comment says what its Command does (Palette Commands show the exact Palette label).
+const DEFAULT_KEYMAP = {
+  // editor: anywhere except dialogs and text fields, in any vim mode.
+  editor: {
+    'C-A-h': 'tab.prev', // previous open-file tab
+    'C-A-l': 'tab.next', // next open-file tab
+    'C-A-1': 'tab.1', // go to tab 1
+    'C-A-2': 'tab.2', // go to tab 2
+    'C-A-3': 'tab.3', // go to tab 3
+    'C-A-4': 'tab.4', // go to tab 4
+    'C-A-5': 'tab.5', // go to tab 5
+    'C-A-6': 'tab.6', // go to tab 6
+    'C-A-7': 'tab.7', // go to tab 7
+    'C-A-8': 'tab.8', // go to tab 8
+    'C-A-9': 'tab.last', // go to the last tab
+    'C-A-e': 'tree.enter', // enter Tree mode
+    'C-A-o': 'outline.enter', // enter Outline mode
+    'C-A-BracketLeft': 'divider.left', // make the Editor narrower
+    'C-A-BracketRight': 'divider.right', // make the Editor wider
+    'C-A-S-h': 'tab.moveLeft', // move the open-file tab left
+    'C-A-S-l': 'tab.moveRight', // move the open-file tab right
+    'C-A-v': 'palette.pdfTab', // View: PDF in different tab
+    'C-A-j': 'review.enter', // toggle the review panel
+    'C-A-a': 'review.accept', // accept tracked changes in the selection
+    'C-A-r': 'review.reject', // reject tracked changes in the selection
+    'C-1': 'editor.focus', // focus the Editor
+    'C-2': 'pdf.enter', // focus the PDF viewer
+  },
+  // normal: Editor focused in vim Normal mode, and tabs with no Editor.
+  normal: {
+    gt: 'tab.nextWrap', // next open-file tab, wrapping
+    gT: 'tab.prevWrap', // previous open-file tab, wrapping
+    '<Space>fn': 'palette.newFile', // File: New file
+    '<Space>fd': 'palette.newFolder', // File: New folder
+    '<Space>fu': 'palette.uploadFile', // File: Upload file
+    '<Space>vs': 'palette.splitView', // View: Split view
+    '<Space>ve': 'palette.editorOnly', // View: Editor only
+    '<Space>vp': 'palette.pdfOnly', // View: PDF only
+    '<Space>vt': 'palette.pdfTab', // View: PDF in different tab
+    '<Space>vf': 'palette.focusMode', // View: Toggle focus mode
+    '<Space>vz': 'palette.focusMode', // View: Toggle focus mode
+    '<Space>vP': 'palette.presentation', // Presentation mode
+    '<Space>,': 'palette.settings', // Open settings
+    '<Space>wc': 'palette.wordCount', // Word count
+    '<Space>hh': 'palette.history', // Show version history
+    '<Space>cr': 'palette.recompileFromScratch', // Recompile from scratch
+    '<Space>cx': 'palette.stopCompile', // Stop compilation
+    '<Space>jp': 'palette.syncToPdf', // Go to code location in PDF
+    '<Space>jc': 'palette.syncToCode', // Go to PDF location in code
+    '<Space>ac': 'palette.addComment', // Add comment
+    '<Space>im': 'palette.inlineMath', // Insert: Inline math
+    '<Space>iM': 'palette.displayMath', // Insert: Display math
+    '<Space>it': 'palette.table', // Insert: Table
+    '<Space>ic': 'palette.citation', // Insert: Citation
+    '<Space>il': 'palette.link', // Insert: Link
+    '<Space>ir': 'palette.crossReference', // Insert: Cross reference
+    '<Space>if': 'palette.figure', // Insert: Figure from your computer
+    '<Space>ww': 'palette.closeTab', // Close tab
+    '<Space>wo': 'palette.closeOtherTabs', // Close other tabs
+    '<Space>vr': 'pdf.enter', // focus the PDF viewer
+    '<Space>vl': 'editor.focus', // focus the Editor
+    '<Space>pd': 'pdf.download', // download the PDF
+    '<Space>se': 'tree.enter', // enter Tree mode
+    '<Space>sf': 'rail.search', // open project search and focus its field
+    '<Space>si': 'rail.integrations', // open integrations
+    '<Space>sr': 'review.enter', // toggle the review panel
+    '<Space>sc': 'rail.chat', // open chat and focus its field
+  },
+  // tree: Tree mode active.
+  tree: {
+    j: 'tree.down', // next row
+    k: 'tree.up', // previous row
+    gg: 'tree.top', // first row
+    G: 'tree.bottom', // last row
+    'C-d': 'tree.halfPageDown', // half a page down
+    'C-u': 'tree.halfPageUp', // half a page up
+    l: 'tree.right', // expand a folder, or move into an expanded one
+    h: 'tree.left', // collapse a folder, or move to its parent
+    Enter: 'tree.activate', // open a file, or toggle a folder
+    Escape: 'tree.exit', // leave Tree mode
+    'C-A-e': 'sidebar.close', // close the sidebar and focus the Editor
+    'C-1': 'tree.exit', // leave Tree mode
+    'C-2': 'pdf.enter', // focus the PDF viewer
+    'C-A-j': 'review.enter', // toggle the review panel
+    'C-A-o': 'outline.enter', // switch to Outline mode
+    'C-A-S-j': 'sidebar.splitDown', // make the File tree taller
+    'C-A-S-k': 'sidebar.splitUp', // make the File tree shorter
+    'C-A-BracketLeft': 'sidebar.narrower', // make the sidebar narrower
+    'C-A-BracketRight': 'sidebar.wider', // make the sidebar wider
+  },
+  // outline: Outline mode active.
+  outline: {
+    j: 'outline.down', // next heading
+    k: 'outline.up', // previous heading
+    gg: 'outline.top', // first heading
+    G: 'outline.bottom', // last heading
+    'C-d': 'outline.halfPageDown', // half a page down
+    'C-u': 'outline.halfPageUp', // half a page up
+    l: 'outline.right', // expand a heading, or move to its first child
+    h: 'outline.left', // collapse a heading, or move to its parent
+    Enter: 'outline.activate', // jump the Editor to the heading
+    Escape: 'outline.exit', // leave Outline mode
+    'C-A-o': 'sidebar.close', // close the sidebar and focus the Editor
+    'C-1': 'outline.exit', // leave Outline mode
+    'C-A-S-j': 'sidebar.splitDown', // make the outline taller
+    'C-A-S-k': 'sidebar.splitUp', // make the outline shorter
+    'C-A-BracketLeft': 'sidebar.narrower', // make the sidebar narrower
+    'C-A-BracketRight': 'sidebar.wider', // make the sidebar wider
+  },
+  // projects: the project list page (/project).
+  projects: {
+    j: 'projects.down', // next project
+    k: 'projects.up', // previous project
+    gg: 'projects.top', // first loaded project
+    G: 'projects.bottom', // last loaded project
+    'C-d': 'projects.halfPageDown', // half a visible page of projects down
+    'C-u': 'projects.halfPageUp', // half a visible page of projects up
+    L: 'projects.loadMore', // load the next batch of projects
+    '<Space>pm': 'projects.loadMore', // load the next batch of projects
+    gi: 'projects.search', // focus the search field
+    Tab: 'projects.toggle', // cycle search field, projects and Load more
+    '<Space>pn': 'projects.new', // open the New project menu
+  },
+  // pdf: PDF viewer focused, or the PDF tab with focus lost. Also inherits every normal <Space> key.
+  pdf: {
+    j: 'pdf.down', // scroll down
+    k: 'pdf.up', // scroll up
+    h: 'pdf.left', // scroll left
+    l: 'pdf.right', // scroll right
+    'C-d': 'pdf.halfPageDown', // half a page down
+    'C-u': 'pdf.halfPageUp', // half a page up
+    'C-f': 'pdf.pageDown', // a page down
+    'C-b': 'pdf.pageUp', // a page up
+    gg: 'pdf.top', // top of the PDF
+    G: 'pdf.bottom', // bottom of the PDF
+    '=': 'pdf.zoomIn', // zoom in
+    zi: 'pdf.zoomIn', // zoom in
+    'C-=': 'pdf.zoomIn', // zoom in
+    'C-+': 'pdf.zoomIn', // zoom in
+    '-': 'pdf.zoomOut', // zoom out
+    zo: 'pdf.zoomOut', // zoom out
+    'C--': 'pdf.zoomOut', // zoom out
+    '<Space>vl': 'pdf.exit', // focus the Editor (nothing in the PDF tab)
+    Escape: 'pdf.exit', // focus the Editor (nothing in the PDF tab)
+    'C-1': 'pdf.exit', // focus the Editor (nothing in the PDF tab)
+  },
+}
+
+// Your Keymap changes, by scope (editor, normal, tree, outline, projects, pdf). 'key': 'command' binds; 'key': null unbinds.
 // Example: { editor: { 'C-A-h': null, 'C-A-p': 'tab.prev' }, normal: { '<Space>ff': 'palette.newFile' } }
 const KEYS = {}
 
 // Gruvbox for Overleaf's UI colors; light and dark themes read opposite ends of each scale. Set to '' for Overleaf's own.
 // Overleaf's accent (selection, active tabs, Recompile) is its green scale; it's gruvbox aqua here.
 const COLORS = `:root {
+  /* --white: page background in the light theme */
   --white: #f9f5d7 !important;
-  --neutral-05: #f2e5bc !important; --neutral-10: #ebdbb2 !important; --neutral-20: #d5c4a1 !important;
-  --neutral-30: #bdae93 !important; --neutral-40: #a89984 !important; --neutral-50: #928374 !important;
-  --neutral-60: #7c6f64 !important; --neutral-70: #504945 !important; --neutral-80: #3c3836 !important;
-  --neutral-85: #282828 !important; --neutral-90: #1d2021 !important;
-  --blue-10: #dee0be !important; --blue-20: #b2c7af !important; --blue-30: #a7bca6 !important; --blue-40: #83a598 !important;
-  --blue-50: #076678 !important; --blue-60: #0e5a68 !important; --blue-70: #13505c !important;
-  --green-10: #e5e3ba !important; --green-15: #d6d9b1 !important; --green-20: #c4cea6 !important; --green-30: #afcf93 !important;
-  --green-40: #8ec07c !important; --green-50: #427b58 !important; --green-60: #3d6a4e !important; --green-65: #3b644b !important;
+
+  /* Neutrals: light backgrounds 10 (secondary) and 20 (tertiary, also dividers);
+     dark backgrounds 90 (primary), 80 (secondary), 70 (tertiary);
+     light text 90 (main), 70 (secondary), 60 (placeholder), 40 (disabled);
+     dark text 10 (main), 20 (secondary), 50 (placeholder), 60 (disabled);
+     borders 60, 70, 30, 20, 80 (including hover and disabled) */
+  --neutral-05: #f2e5bc !important;
+  --neutral-10: #ebdbb2 !important;
+  --neutral-20: #d5c4a1 !important;
+  --neutral-30: #bdae93 !important;
+  --neutral-40: #a89984 !important;
+  --neutral-50: #928374 !important;
+  --neutral-60: #7c6f64 !important;
+  --neutral-70: #504945 !important;
+  --neutral-80: #3c3836 !important;
+  --neutral-85: #282828 !important;
+  --neutral-90: #1d2021 !important;
+
+  /* Blue: Editor links (--link-ui), active border, info text and backgrounds: 50, 60, 10 */
+  --blue-10: #dee0be !important;
+  --blue-20: #b2c7af !important;
+  --blue-30: #a7bca6 !important;
+  --blue-40: #83a598 !important;
+  --blue-50: #076678 !important;
+  --blue-60: #0e5a68 !important;
+  --blue-70: #13505c !important;
+
+  /* Green: accent background 50, its hover 60, pale background 10 (selected file, active tab, Recompile);
+     website links 60 and their hover 70 */
+  --green-10: #e5e3ba !important;
+  --green-15: #d6d9b1 !important;
+  --green-20: #c4cea6 !important;
+  --green-30: #afcf93 !important;
+  --green-40: #8ec07c !important;
+  --green-50: #427b58 !important;
+  --green-60: #3d6a4e !important;
+  --green-65: #3b644b !important;
   --green-70: #395e47 !important;
-  --red-10: #f0d4b0 !important; --red-20: #dfa98d !important; --red-30: #fb7b60 !important; --red-40: #fb4934 !important;
-  --red-50: #9d0006 !important; --red-60: #86080d !important; --red-70: #740e12 !important;
-  --yellow-10: #f3e2b2 !important; --yellow-20: #e6cc91 !important; --yellow-30: #facd5d !important; --yellow-40: #fabd2f !important;
-  --yellow-50: #b57614 !important; --yellow-60: #996618 !important; --yellow-70: #845b1b !important;
+
+  /* Red: danger background 50, its hover 60, pale background 10; error text and borders */
+  --red-10: #f0d4b0 !important;
+  --red-20: #dfa98d !important;
+  --red-30: #fb7b60 !important;
+  --red-40: #fb4934 !important;
+  --red-50: #9d0006 !important;
+  --red-60: #86080d !important;
+  --red-70: #740e12 !important;
+
+  /* Yellow: warning background 50, its hover 60, pale background 10; warning text */
+  --yellow-10: #f3e2b2 !important;
+  --yellow-20: #e6cc91 !important;
+  --yellow-30: #facd5d !important;
+  --yellow-40: #fabd2f !important;
+  --yellow-50: #b57614 !important;
+  --yellow-60: #996618 !important;
+  --yellow-70: #845b1b !important;
+
+  /* Main text in the dark theme */
   --content-primary-dark: #f2e8cd !important;
 }
+/* PDF pages get a light beige tint, except in Overleaf's PDF dark mode */
 .pdf:not(.pdf-dark-mode) .canvasWrapper { background: #f8f0da; }
+/* Blend the PDF canvas into the page tint */
 .pdf:not(.pdf-dark-mode) .canvasWrapper > canvas { mix-blend-mode: multiply; }
+/* Toolbar logo takes the toolbar's text color */
 .toolbar-ol-logo { background: var(--redesign-toolbar-home-link-color) !important; mask: var(--redesign-toolbar-logo-url) center / contain no-repeat; }`
 
 function keyName(e) {
@@ -52,69 +249,6 @@ function keyName(e) {
   if (e.altKey) return 'A-' + e.key
   if (e.key === 'Tab' && e.shiftKey) return 'S-Tab'
   return e.key
-}
-
-const DEFAULT_KEYMAP = {
-  editor: {
-    'C-A-h': 'tab.prev', 'C-A-l': 'tab.next',
-    'C-A-1': 'tab.1', 'C-A-2': 'tab.2', 'C-A-3': 'tab.3', 'C-A-4': 'tab.4',
-    'C-A-5': 'tab.5', 'C-A-6': 'tab.6', 'C-A-7': 'tab.7', 'C-A-8': 'tab.8',
-    'C-A-9': 'tab.last',
-    'C-A-e': 'tree.enter',
-    'C-A-o': 'outline.enter',
-    'C-A-BracketLeft': 'divider.left', 'C-A-BracketRight': 'divider.right',
-    'C-A-S-h': 'tab.moveLeft', 'C-A-S-l': 'tab.moveRight',
-    'C-A-v': 'palette.pdfTab',
-    'C-A-j': 'review.enter', 'C-A-a': 'review.accept', 'C-A-r': 'review.reject',
-    'C-1': 'editor.focus', 'C-2': 'pdf.enter',
-  },
-  normal: {
-    gt: 'tab.nextWrap', gT: 'tab.prevWrap',
-    '<Space>fn': 'palette.newFile', '<Space>fd': 'palette.newFolder', '<Space>fu': 'palette.uploadFile',
-    '<Space>vs': 'palette.splitView', '<Space>ve': 'palette.editorOnly', '<Space>vp': 'palette.pdfOnly',
-    '<Space>vt': 'palette.pdfTab', '<Space>vf': 'palette.focusMode', '<Space>vz': 'palette.focusMode', '<Space>vP': 'palette.presentation',
-    '<Space>,': 'palette.settings', '<Space>wc': 'palette.wordCount', '<Space>hh': 'palette.history',
-    '<Space>cr': 'palette.recompileFromScratch', '<Space>cx': 'palette.stopCompile',
-    '<Space>jp': 'palette.syncToPdf', '<Space>jc': 'palette.syncToCode', '<Space>ac': 'palette.addComment',
-    '<Space>im': 'palette.inlineMath', '<Space>iM': 'palette.displayMath', '<Space>it': 'palette.table',
-    '<Space>ic': 'palette.citation', '<Space>il': 'palette.link', '<Space>ir': 'palette.crossReference',
-    '<Space>if': 'palette.figure',
-    '<Space>ww': 'palette.closeTab', '<Space>wo': 'palette.closeOtherTabs',
-    '<Space>vr': 'pdf.enter', '<Space>vl': 'editor.focus', '<Space>pd': 'pdf.download',
-    '<Space>se': 'tree.enter', '<Space>sf': 'rail.search', '<Space>si': 'rail.integrations',
-    '<Space>sr': 'review.enter', '<Space>sc': 'rail.chat',
-  },
-  tree: {
-    j: 'tree.down', k: 'tree.up', gg: 'tree.top', G: 'tree.bottom',
-    'C-d': 'tree.halfPageDown', 'C-u': 'tree.halfPageUp',
-    l: 'tree.right', h: 'tree.left', Enter: 'tree.activate',
-    Escape: 'tree.exit', 'C-A-e': 'sidebar.close', 'C-1': 'tree.exit',
-    'C-2': 'pdf.enter', 'C-A-j': 'review.enter', 'C-A-o': 'outline.enter',
-    'C-A-S-j': 'sidebar.splitDown', 'C-A-S-k': 'sidebar.splitUp',
-    'C-A-BracketLeft': 'sidebar.narrower', 'C-A-BracketRight': 'sidebar.wider',
-  },
-  outline: {
-    j: 'outline.down', k: 'outline.up', gg: 'outline.top', G: 'outline.bottom',
-    'C-d': 'outline.halfPageDown', 'C-u': 'outline.halfPageUp',
-    l: 'outline.right', h: 'outline.left', Enter: 'outline.activate',
-    Escape: 'outline.exit', 'C-A-o': 'sidebar.close', 'C-1': 'outline.exit',
-    'C-A-S-j': 'sidebar.splitDown', 'C-A-S-k': 'sidebar.splitUp',
-    'C-A-BracketLeft': 'sidebar.narrower', 'C-A-BracketRight': 'sidebar.wider',
-  },
-  projects: {
-    j: 'projects.down', k: 'projects.up', gg: 'projects.top', G: 'projects.bottom',
-    'C-d': 'projects.halfPageDown', 'C-u': 'projects.halfPageUp',
-    L: 'projects.loadMore', '<Space>pm': 'projects.loadMore',
-    gi: 'projects.search', Tab: 'projects.toggle', '<Space>pn': 'projects.new',
-  },
-  pdf: {
-    j: 'pdf.down', k: 'pdf.up', h: 'pdf.left', l: 'pdf.right',
-    'C-d': 'pdf.halfPageDown', 'C-u': 'pdf.halfPageUp', 'C-f': 'pdf.pageDown', 'C-b': 'pdf.pageUp',
-    gg: 'pdf.top', G: 'pdf.bottom',
-    '=': 'pdf.zoomIn', zi: 'pdf.zoomIn', 'C-=': 'pdf.zoomIn', 'C-+': 'pdf.zoomIn',
-    '-': 'pdf.zoomOut', zo: 'pdf.zoomOut', 'C--': 'pdf.zoomOut',
-    '<Space>vl': 'pdf.exit', Escape: 'pdf.exit', 'C-1': 'pdf.exit',
-  },
 }
 
 const PALETTE = {

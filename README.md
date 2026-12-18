@@ -18,7 +18,7 @@ Vim-style keyboard navigation for [Overleaf](https://www.overleaf.com): switch b
 ## Keys
 
 `C-A-…` keys work anywhere except text fields and dialogs, so they also work on image and other non-text tabs. `C-1` and `C-2` work in text fields too. Tree-mode and outline-mode keys work while that mode is active, and PDF keys while the PDF has focus. `gt`/`gT` and `<Space>` keys work in the editor's Normal mode, and also on tabs with no editor (images, linked files).
-`C-A-x` means `Ctrl+Alt+x`. `<Space>` keys work in vim Normal mode and while the PDF has focus.
+`C-A-x` means `Ctrl+Alt+x`. `<Space>` keys work in vim Normal mode, while the PDF has focus, and on the project list.
 
 ### Tabs
 
@@ -155,11 +155,11 @@ const KEYS = {
 }
 ```
 
-Command names are the ones in `KEYMAP` and `PALETTE` in the script. Keys use the names in the tables above: `C-` is Ctrl, `A-` is Alt, `S-` is Shift. Ctrl+Alt keys use the physical key name (`C-A-BracketLeft`), and `<Space>` starts a sequence. Multi-key sequences must be `<Space>` or lowercase letters until the last key (`<Space>vP` and `gT` work, but `<Space>Fx` doesn't). Unknown scopes and commands are ignored with a console warning. Re-apply your edits when you update the script.
+Command names are the ones in `DEFAULT_KEYMAP` and `PALETTE` at the top of the script; each binding there has a comment saying what its Command does, and Palette bindings show their exact Palette label. Keys use the names in the tables above: `C-` is Ctrl, `A-` is Alt, `S-` is Shift. Ctrl+Alt keys use the physical key name (`C-A-BracketLeft`), and `<Space>` starts a sequence. Multi-key sequences must be `<Space>` or lowercase letters until the last key (`<Space>vP` and `gT` work, but `<Space>Fx` doesn't). Unknown scopes and commands are ignored with a console warning. Re-apply your edits when you update the script.
 
 ### Colors
 
-The script recolors Overleaf's UI (menus, toolbar, file tree, dialogs) in gruvbox, in both the light and dark overall themes. It sets Overleaf's palette variables (`--neutral-*`, `--blue-*`, `--green-*`, `--red-*`, `--yellow-*`) in the `COLORS` string at the top of `overleaf-vim.user.js`. Overleaf's green accent (the selected file, active tabs, Recompile) becomes gruvbox aqua, and the Overleaf logo takes the toolbar's text color. In the dark theme, UI and editor text is a lighter beige. PDF pages get a light beige tint (except in Overleaf's PDF dark mode). Edit it to change colors, or set it to `''` to keep Overleaf's own. Pick the editor's syntax colors with Overleaf's editor theme setting.
+The script recolors Overleaf's UI (menus, toolbar, file tree, dialogs) in gruvbox, in both the light and dark overall themes. It sets Overleaf's palette variables (`--neutral-*`, `--blue-*`, `--green-*`, `--red-*`, `--yellow-*`) in the `COLORS` string at the top of `overleaf-vim.user.js`, one declaration per line with comments grouped by Overleaf's color scale saying what Overleaf uses each one for. Overleaf's green accent (the selected file, active tabs, Recompile) becomes gruvbox aqua, and the Overleaf logo takes the toolbar's text color. In the dark theme, UI and editor text is a lighter beige. PDF pages get a light beige tint (except in Overleaf's PDF dark mode). Edit it to change colors, or set it to `''` to keep Overleaf's own. Pick the editor's syntax colors with Overleaf's editor theme setting.
 
 ### Overleaf commands
 
