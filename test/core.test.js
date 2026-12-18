@@ -55,7 +55,7 @@ const EXPECTED = {
     '<Space>ic': 'palette.citation', '<Space>il': 'palette.link', '<Space>ir': 'palette.crossReference',
     '<Space>if': 'palette.figure',
     '<Space>ww': 'palette.closeTab', '<Space>wo': 'palette.closeOtherTabs',
-    '<Space>vr': 'pdf.enter', '<Space>vl': 'editor.focus',
+    '<Space>vr': 'pdf.enter', '<Space>vl': 'editor.focus', '<Space>pd': 'pdf.download',
     '<Space>se': 'tree.enter', '<Space>sf': 'rail.search', '<Space>si': 'rail.integrations',
     '<Space>sr': 'review.enter', '<Space>sc': 'rail.chat',
   },

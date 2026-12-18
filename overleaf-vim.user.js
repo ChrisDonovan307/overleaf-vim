@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        overleaf-vim
 // @namespace   overleaf-vim
-// @version     0.7.0
+// @version     0.8.0
 // @description Vim-style keyboard navigation for Overleaf
 // @match       https://www.overleaf.com/project/*
 // @run-at      document-start
@@ -78,7 +78,7 @@ const DEFAULT_KEYMAP = {
     '<Space>ic': 'palette.citation', '<Space>il': 'palette.link', '<Space>ir': 'palette.crossReference',
     '<Space>if': 'palette.figure',
     '<Space>ww': 'palette.closeTab', '<Space>wo': 'palette.closeOtherTabs',
-    '<Space>vr': 'pdf.enter', '<Space>vl': 'editor.focus',
+    '<Space>vr': 'pdf.enter', '<Space>vl': 'editor.focus', '<Space>pd': 'pdf.download',
     '<Space>se': 'tree.enter', '<Space>sf': 'rail.search', '<Space>si': 'rail.integrations',
     '<Space>sr': 'review.enter', '<Space>sc': 'rail.chat',
   },
@@ -486,6 +486,10 @@ if (typeof window !== 'undefined') {
     // Overleaf zooms on Ctrl+= / Ctrl+- in the viewer, so browser zoom (per site, so every Overleaf tab) never fires.
     'pdf.zoomIn': () => pdfViewer()?.dispatchEvent(new KeyboardEvent('keydown', { key: '=', ctrlKey: true, bubbles: true })),
     'pdf.zoomOut': () => pdfViewer()?.dispatchEvent(new KeyboardEvent('keydown', { key: '-', ctrlKey: true, bubbles: true })),
+    'pdf.download': () => {
+      const button = [...document.querySelectorAll('.pdf-toolbar-btn[download]')].find(b => b.checkVisibility())
+      if (button && !button.disabled && button.dataset.disabled !== 'true') button.click()
+    },
   })
   // The PDF tab opens with focus outside the viewer, so focus it once it renders.
   if (location.pathname.endsWith('/detached')) {

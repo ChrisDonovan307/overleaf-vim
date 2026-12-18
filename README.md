@@ -85,6 +85,7 @@ Clicking outside the outline also leaves outline mode. Other keys (`C-A-h`, `C-A
 | `gg` / `G` | Top / bottom |
 | `=`, `zi`, `C-=`, `C-+` | Zoom in |
 | `-`, `zo`, `C--` | Zoom out |
+| `<Space>pd` | Download the PDF, using Overleaf's Download PDF button |
 | `Escape`, `C-1` | Back to the editor |
 
 Zoom keys zoom only the PDF, never the browser page (Firefox zooms per site, so that would zoom the editor tab too).

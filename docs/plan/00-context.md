@@ -13,6 +13,7 @@ The steps are:
 | 06 | `06-outline-pdf.md`: Outline mode, PDF keys, Divider, tab moves | 05 |
 | 07 | `07-review.md`: review keys, rail fix for Tree/Outline mode, `<Space>vz` | 06 |
 | 08 | `08-zoom-sidebar-vimrc.md`: PDF zoom and focus, sidebar resizing, `VIMRC` | 07 |
+| 09 | `09-pdf-focus-project-list.md`: PDF download and PDF-only focus, project list keys, top-of-script tables | 08 |
 
 Steps 02–04 are independent features, but they all edit `overleaf-vim.user.js`. Run them one after another (in any order), not in parallel.
 
@@ -71,6 +72,7 @@ Overleaf with vim keybindings has no keyboard way to switch files, move through 
 | `<Space>ww` | `palette.closeTab` | `Close tab` |
 | `<Space>wo` | `palette.closeOtherTabs` | `Close other tabs` |
 | `<Space>vr` | `pdf.enter`: focus the PDF viewer | — |
+| `<Space>pd` | `pdf.download`: click Overleaf's Download PDF button | — |
 | `<Space>vl` | `editor.focus` | — |
 | `<Space>se` / `<Space>sr` | `tree.enter` / `review.enter` | — |
 | `<Space>sf` / `<Space>si` / `<Space>sc` | `rail.search` / `rail.integrations` / `rail.chat`: open that rail panel, focus its first text field | — |
